@@ -18,3 +18,8 @@ export const Album = z.object({
 	media: z.array(Media)
 });
 export type Album = z.infer<typeof Album>;
+
+export function takenBetween(media: Media[], from: string, until: string) {
+	const [start, end] = [from, until].map(Date.parse);
+	return media.filter(({ taken }) => Date.parse(taken) >= start && Date.parse(taken) < end);
+}

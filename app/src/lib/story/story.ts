@@ -9,9 +9,9 @@ import {
 	multiPoint,
 	nearestPointOnLine
 } from '@turf/turf';
-import type { Media } from '#lib/trip/album.ts';
-import type { Position, Trip } from '#lib/trip/trip.ts';
-import type { Area, MediaScene, Moment, MoveScene, Place, Scene } from './scene.ts';
+import { takenBetween, type Media } from '#lib/trip/album.ts';
+import { eachOnce, endOf, type Position, type Trip } from '#lib/trip/trip.ts';
+import type { Area, MediaScene, Moment, MoveScene, Scene } from './scene.ts';
 import type { Pace } from './settings.ts';
 
 /** In kilometres, kilometres per hour, hours and seconds. */
@@ -60,17 +60,17 @@ function connect(scenes: Scene[]): Scene[] {
 	});
 }
 
-function toSteps({ steps, until: end }: Trip, media: Media[]): Step[] {
-	return steps.map((step, index) => {
-		const until = steps[index + 1]?.from ?? end;
-		const taken = media.filter(
-			(item) => hours(step.from, item.taken) >= 0 && hours(item.taken, until) > 0
-		);
+function toSteps(trip: Trip, media: Media[]): Step[] {
+	return trip.steps.map((step, index) => {
+		const until = endOf(trip, index);
+		const taken = takenBetween(media, step.from, until);
+		const way = step.type === 'stop' && step.way ? step.way : [];
 
 		return {
 			...step,
+			route: [...way, ...step.route],
 			until,
-			place: steps.slice(index).find((next) => next.type === 'stop')?.name,
+			place: trip.steps.slice(index).find((next) => next.type === 'stop')?.name,
 			shots: taken.map((item) => ({ ...item, ...whereabouts(item, step, until, taken) }))
 		};
 	});
@@ -83,19 +83,11 @@ function tellDay(steps: Step[], pace: Pace): Scene[] {
 			from: momentOf(steps[0].from),
 			seconds: pace.day,
 			position: startOf(steps[0]),
-			places: toPlaces(steps),
+			places: eachOnce(steps.filter((step) => step.type === 'stop')),
 			area: areaOf(steps)
 		},
 		...steps.flatMap((step) => tellStep(step, pace))
 	];
-}
-
-/** Each place once, in the order you first came there. */
-function toPlaces(steps: Step[]): Place[] {
-	const stops = steps.filter((step) => step.type === 'stop');
-	const byName = Map.groupBy(stops, ({ name }) => name);
-
-	return [...byName].map(([name, [{ position }]]) => ({ name, position }));
 }
 
 /** Moves on to where the next photos were taken, shows them, and moves on again. */
@@ -162,7 +154,7 @@ function startOf(step: Step): Position {
 }
 
 function between(step: Step, start: number, end: number): Position[] {
-	if (step.type === 'stop' && step.route.length < 2) return [step.position];
+	if (step.type === 'stop' && step.route.length < 2) return [step.route[0] ?? step.position];
 
 	const line = lineString(step.route);
 	return end > start
@@ -265,7 +257,7 @@ function passed(from: string, time: string, until: string) {
 }
 
 /** Late at night it is still the same day for a traveller. */
-function dayOf(time: string) {
+export function dayOf(time: string) {
 	return Temporal.PlainDateTime.from(time).subtract(DAY_STARTS).toPlainDate().toString();
 }
 

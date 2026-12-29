@@ -22,14 +22,19 @@ export const Vehicle = z.enum([
 ]);
 export type Vehicle = z.infer<typeof Vehicle>;
 
-/** Being somewhere. The route is where you walked. */
-const Stop = z.object({
+export const Place = z.object({ name: z.string().min(1), position: Position });
+export type Place = z.infer<typeof Place>;
+
+/** Being somewhere. */
+const Stop = Place.extend({
 	type: z.literal('stop'),
-	name: z.string(),
-	position: Position,
 	from: Time,
+	/** How you walked there, when the step before ended somewhere else. */
+	way: z.array(Position).optional(),
+	/** Where you walked while you were there. */
 	route: z.array(Position)
 });
+export type Stop = z.infer<typeof Stop>;
 
 /** Going somewhere. */
 const Ride = z.object({
@@ -39,11 +44,33 @@ const Ride = z.object({
 	route: z.array(Position).min(2)
 });
 
-/** What happened, in order. Each step lasts until the next one starts. */
+const Step = z.discriminatedUnion('type', [Stop, Ride]);
+export type Step = z.infer<typeof Step>;
+
 export const Trip = z.object({
-	name: z.string(),
+	name: z.string().min(1),
+	/** Links to the album and the map this trip was made from. */
 	album: z.url(),
-	steps: z.array(z.discriminatedUnion('type', [Stop, Ride])).min(1),
+	map: z.url(),
+	/** Every place on the map, also those you were not seen at. */
+	places: z.array(Place),
+	/** What happened, in order. */
+	steps: z.array(Step).min(1),
 	until: Time
 });
 export type Trip = z.infer<typeof Trip>;
+
+/** Each step lasts until the next one starts. */
+export function endOf({ steps, until }: Trip, index: number) {
+	return steps[index + 1]?.from ?? until;
+}
+
+/** Every place where you can have been: those of the steps and those of the map. */
+export function placesOf({ steps, places }: Trip) {
+	return eachOnce([...steps.filter((step) => step.type === 'stop'), ...places]);
+}
+
+export function eachOnce(places: Place[]): Place[] {
+	const byName = Map.groupBy(places, ({ name }) => name);
+	return [...byName].map(([name, [{ position }]]) => ({ name, position }));
+}

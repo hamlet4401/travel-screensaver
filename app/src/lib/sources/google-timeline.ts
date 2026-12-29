@@ -1,6 +1,9 @@
 /** Reads the Timeline of Google Maps, a file the phone exports itself. */
 import { z } from 'zod';
-import { Time, type Position, type Vehicle } from '#lib/trip/trip.ts';
+import { Position, Time, Vehicle } from '#lib/trip/trip.ts';
+
+/** You may be on your way before the first photo and after the last. */
+const AROUND_PHOTOS = 2 * 24 * 60 * 60 * 1000;
 
 const VEHICLES: Record<string, Vehicle> = {
 	FLYING: 'plane',
@@ -17,9 +20,14 @@ const VEHICLES: Record<string, Vehicle> = {
 };
 
 /** Being at a place at a moment. */
-export type Sighting = { time: string; position: Position };
+const Sighting = z.object({ time: Time, position: Position });
+export type Sighting = z.infer<typeof Sighting>;
 
-export type Period = { type: 'visit' | 'walk' | Vehicle; path: Sighting[] };
+export const Period = z.object({
+	type: z.enum(['visit', 'walk', ...Vehicle.options]),
+	path: z.array(Sighting).min(2)
+});
+export type Period = z.infer<typeof Period>;
 
 const LatLng = z.string().transform((text): Position => {
 	const [latitude, longitude] = text.split(',').map(parseFloat);
@@ -43,7 +51,10 @@ const Timeline = z.object({
 	)
 });
 
-export function readTimeline(text: string, from: number, until: number): Period[] {
+/** Only what happened around the photos of an album, because a Timeline holds years. */
+export function readTimeline(text: string, firstPhoto: string, lastPhoto: string): Period[] {
+	const from = Date.parse(firstPhoto) - AROUND_PHOTOS;
+	const until = Date.parse(lastPhoto) + AROUND_PHOTOS;
 	const segments = Timeline.parse(JSON.parse(text)).semanticSegments.filter(
 		({ startTime, endTime }) => Date.parse(endTime) > from && Date.parse(startTime) < until
 	);

@@ -4,7 +4,7 @@ import { readTimeline } from './google-timeline.ts';
 test('reads the visits and the rides of the trip, with the points on the way', () => {
 	const timeline = JSON.stringify({
 		semanticSegments: [
-			{ startTime: at('06:00'), endTime: at('07:00'), visit: visit('9.0°, 9.0°') },
+			{ startTime: at('06:00', 1), endTime: at('07:00', 1), visit: visit('9.0°, 9.0°') },
 			{ startTime: at('08:00'), endTime: at('09:00'), visit: visit('2.0°, 1.0°') },
 			{ startTime: at('08:00'), endTime: at('09:00'), visit: visit('2.1°, 1.1°', 1) },
 			{
@@ -27,7 +27,7 @@ test('reads the visits and the rides of the trip, with the points on the way', (
 		]
 	});
 
-	expect(readTimeline(timeline, Date.parse(at('07:30')), Date.parse(at('12:00')))).toEqual([
+	expect(readTimeline(timeline, at('08:30'), at('12:00'))).toEqual([
 		{
 			type: 'visit',
 			path: [
@@ -46,8 +46,8 @@ test('reads the visits and the rides of the trip, with the points on the way', (
 	]);
 });
 
-function at(time: string) {
-	return `2026-05-01T${time}:00.000+02:00`;
+function at(time: string, day = 5) {
+	return `2026-05-0${day}T${time}:00.000+02:00`;
 }
 
 /** A visit with a level is a part of another one, such as a shop in a mall. */

@@ -11,6 +11,8 @@ const { pace } = Settings.parse({});
 const trip: Trip = {
 	name: 'Atlantis',
 	album: 'https://photos.example/atlantis',
+	map: 'https://maps.example/atlantis',
+	places: [],
 	steps: [
 		{
 			type: 'stop',

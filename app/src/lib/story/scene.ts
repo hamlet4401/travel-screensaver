@@ -1,11 +1,9 @@
 /** What a trip looks like once it is told. The player knows nothing but this. */
 import type { Media } from '#lib/trip/album.ts';
-import type { Position, Vehicle } from '#lib/trip/trip.ts';
+import type { Place, Position, Vehicle } from '#lib/trip/trip.ts';
 
 /** A moment in milliseconds, with how far the clocks there are ahead of UTC. */
 export type Moment = { utc: number; offset: number };
-
-export type Place = { name: string; position: Position };
 
 /** West, south, east and north. */
 export type Area = [number, number, number, number];
