@@ -4,28 +4,36 @@
  * Google has no official way to do this, so we ask the same questions as the
  * album's own web page. Everything that knows about that lives in this file.
  */
+import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { Album } from '#lib/trip/album.ts';
+import { request } from './request.ts';
 
+const WEBSITE = 'Google Foto’s';
 const LIST_ITEMS = 'snAcKc';
 const GET_DETAILS = 'fDcn4b';
 const DETAILS_PER_REQUEST = 50;
 const VIDEO_FIELD = '76647426';
 
 export async function readAlbum(link: string): Promise<Album> {
-	const { pathname, searchParams } = new URL((await fetch(link)).url);
-	const id = pathname.split('/').at(-1);
+	const { ok, url } = await request(WEBSITE, link);
+	const { pathname, searchParams } = new URL(url);
 	const key = searchParams.get('key');
+	const [, page, id] = pathname.split('/');
+	if (!ok || page !== 'share') {
+		error(400, `${WEBSITE} toont dit album niet. Deel het en gebruik de link die je dan krijgt.`);
+	}
 
 	const listed: unknown[] = [];
 	let title: unknown;
 	let nextPage: unknown = null;
 	do {
-		const [page] = await ask(LIST_ITEMS, [[id, nextPage, null, key]]);
-		listed.push(...z.array(z.unknown()).parse(dig(page, 1)));
-		title = dig(page, 3, 1);
-		nextPage = dig(page, 2);
+		const [answer] = await ask(LIST_ITEMS, [[id, nextPage, null, key]]);
+		listed.push(...z.array(z.unknown()).parse(dig(answer, 1) ?? []));
+		title = dig(answer, 3, 1);
+		nextPage = dig(answer, 2);
 	} while (nextPage);
+	if (listed.length === 0) error(400, 'In dit album staan nog geen foto’s.');
 
 	const subjects = listed.map((item) => [dig(item, 0), 1, key]);
 	const batches = Array.from(
@@ -68,11 +76,11 @@ async function ask(question: string, subjects: unknown[]) {
 		null,
 		String(index)
 	]);
-	const response = await fetch(
+	const response = await request(
+		WEBSITE,
 		`https://photos.google.com/_/PhotosUi/data/batchexecute?rpcids=${question}&rt=c`,
 		{ method: 'POST', body: new URLSearchParams({ 'f.req': JSON.stringify([calls]) }) }
 	);
-	if (!response.ok) throw new Error(`Google Photos answered with ${response.status}`);
 
 	const answers: unknown[] = subjects.map(() => undefined);
 	for (const line of (await response.text()).split('\n')) {

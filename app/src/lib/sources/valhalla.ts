@@ -4,7 +4,9 @@ import polyline from '@mapbox/polyline';
 import { distance } from '@turf/turf';
 import { z } from 'zod';
 import type { Position } from '#lib/trip/trip.ts';
+import { request } from './request.ts';
 
+const WEBSITE = 'Routeplanner Valhalla';
 const SERVER = 'https://valhalla1.openstreetmap.de';
 const PAUSE_BETWEEN_REQUESTS = 1000;
 const PRECISION = 6;
@@ -38,7 +40,7 @@ export async function followRoads(path: Position[], costing: Travel): Promise<Po
 
 async function ask(question: string, body: object) {
 	await setTimeout(PAUSE_BETWEEN_REQUESTS);
-	const response = await fetch(`${SERVER}/${question}`, {
+	const response = await request(WEBSITE, `${SERVER}/${question}`, {
 		method: 'POST',
 		headers: { 'user-agent': 'travel-screensaver' },
 		body: JSON.stringify(body)

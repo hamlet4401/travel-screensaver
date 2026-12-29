@@ -1,13 +1,16 @@
 /** Reads the pins of a Google My Maps map that is shared by link. */
+import { error } from '@sveltejs/kit';
 import { distance } from '@turf/turf';
 import { XMLParser } from 'fast-xml-parser';
 import { z } from 'zod';
-import type { Position } from '#lib/trip/trip.ts';
+import type { Place, Position } from '#lib/trip/trip.ts';
+import { request } from './request.ts';
 
+const WEBSITE = 'Google My Maps';
 const SAME_SPOT = 0.005;
 
 /** A pin is on the route when its layer also has a line, as Google draws for directions. */
-export type Pin = { name: string; position: Position; onRoute: boolean };
+export type Pin = Place & { onRoute: boolean };
 
 const Placemark = z.object({
 	name: z.string(),
@@ -26,8 +29,10 @@ const Kml = z.object({
 
 export async function readMap(link: string) {
 	const id = new URL(link).searchParams.get('mid');
-	const response = await fetch(`https://www.google.com/maps/d/kml?forcekml=1&mid=${id}`);
-	if (!response.ok) throw new Error(`Google My Maps answered with ${response.status}`);
+	const response = await request(WEBSITE, `https://www.google.com/maps/d/kml?forcekml=1&mid=${id}`);
+	if (!response.ok) {
+		error(400, `${WEBSITE} toont deze kaart niet. Klopt de link en mag iedereen haar bekijken?`);
+	}
 
 	return toPins(await response.text());
 }
