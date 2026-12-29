@@ -17,6 +17,8 @@ export type Pace = z.infer<typeof Pace>;
 
 export const Settings = z.object({
 	locale: z.stringFormat('locale', /^[a-z]{2,3}(-[A-Za-z\d]+)*$/).default('nl-BE'),
-	pace: Pace.prefault({})
+	pace: Pace.prefault({}),
+	/** The trips that do not play. */
+	hidden: z.array(z.string()).default([])
 });
 export type Settings = z.infer<typeof Settings>;
