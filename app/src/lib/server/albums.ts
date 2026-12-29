@@ -3,6 +3,7 @@ import { hash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isHttpError } from '@sveltejs/kit';
 import { DATA_FOLDER } from '$app/env/private';
 import { readAlbum } from '#lib/sources/google-photos.ts';
 import { Album } from '#lib/trip/album.ts';
@@ -21,6 +22,16 @@ export async function getAlbum(link: string): Promise<Album> {
 	if (Date.now() - mtimeMs > FRESH) refreshAlbum(link).catch(console.error);
 
 	return Album.parse(await readJson(copy));
+}
+
+/** An album without photos when it cannot be read, with the reason why. */
+export async function tryAlbum(link: string): Promise<Album & { problem?: string }> {
+	try {
+		return await getAlbum(link);
+	} catch (cause) {
+		if (!isHttpError(cause)) throw cause;
+		return { title: '', media: [], problem: cause.body.message };
+	}
 }
 
 /** Once at a time, also when several screens start together. */

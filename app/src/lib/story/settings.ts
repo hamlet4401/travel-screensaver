@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
-/** Enough for the camera to get there and look around. */
-const Seconds = z.number().min(5);
+/** Enough for the camera to get there and look around. A form gives them as text. */
+const Seconds = z.coerce.number().min(5);
 
 /** How long things stay on the screen. A short video repeats until its time is up. */
-const Pace = z.object({
+export const Pace = z.object({
 	title: Seconds.default(30),
 	day: Seconds.default(30),
 	flight: Seconds.default(120),
