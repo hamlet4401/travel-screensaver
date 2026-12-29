@@ -1,0 +1,21 @@
+<!-- @component The spot where a photo was taken, on the half of the map next to it. -->
+<script lang="ts">
+	import type { MediaScene } from '#lib/story/scene.ts';
+	import { beside, useCamera } from '../camera.svelte.ts';
+	import Caption from '../Caption.svelte';
+	import { useDaylight } from '../daylight.svelte.ts';
+	import Dots from '../Dots.svelte';
+	import type { Format } from '../format.ts';
+
+	type Props = { scene: MediaScene; part: number; format: Format };
+	let { scene, part, format }: Props = $props();
+
+	useCamera((screen) => beside(scene.position, part, screen));
+	useDaylight(
+		() => scene.from.utc,
+		() => scene.position
+	);
+</script>
+
+<Dots positions={[scene.position]} />
+<Caption place={scene.place} moment={scene.from} left={scene.left} {format} />
