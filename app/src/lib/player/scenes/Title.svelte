@@ -3,7 +3,7 @@
 	import type { TitleScene } from '#lib/story/scene.ts';
 	import { fromSpace, middleOf, useCamera } from '../camera.svelte.ts';
 	import { useDaylight } from '../daylight.svelte.ts';
-	import type { Format } from '../format.ts';
+	import type { Format } from '#lib/story/format.ts';
 	import Sign from '../Sign.svelte';
 	import Signs from '../Signs.svelte';
 

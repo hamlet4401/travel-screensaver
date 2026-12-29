@@ -4,7 +4,7 @@
 	import { fade } from 'svelte/transition';
 	import type { MediaScene } from '#lib/story/scene.ts';
 	import Caption from './Caption.svelte';
-	import type { Format } from './format.ts';
+	import type { Format } from '#lib/story/format.ts';
 	import Frame from './Frame.svelte';
 	import { shareOf } from './photos.ts';
 	import { FADE, open, stay } from './transitions.ts';

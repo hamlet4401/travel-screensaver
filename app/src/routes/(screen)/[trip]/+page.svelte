@@ -15,7 +15,7 @@
 
 	function playNext() {
 		localStorage.removeItem(key);
-		location.href = resolve('/[trip]', { trip: data.next });
+		location.href = resolve('/(screen)/[trip]', { trip: data.next });
 	}
 </script>
 

@@ -1,7 +1,7 @@
 <!-- @component Tells where you are or where you go, and what time it is there. -->
 <script lang="ts">
 	import type { Moment } from '#lib/story/scene.ts';
-	import type { Format } from './format.ts';
+	import type { Format } from '#lib/story/format.ts';
 	import Sign from './Sign.svelte';
 
 	type Props = { place?: string; moment: Moment; left?: number; format: Format };

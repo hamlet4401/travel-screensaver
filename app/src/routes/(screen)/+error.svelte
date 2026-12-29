@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<meta http-equiv="refresh" content="60; url={resolve('/')}" />
+	<meta http-equiv="refresh" content="60; url={resolve('/(screen)')}" />
 </svelte:head>
 
 <main class="grid h-dvh place-content-center bg-black p-[5vmin] text-xl">

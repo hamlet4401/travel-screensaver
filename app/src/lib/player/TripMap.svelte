@@ -17,7 +17,7 @@
 	import { MapLibre } from 'svelte-maplibre-gl';
 	import type { Scene } from '#lib/story/scene.ts';
 	import Dots from './Dots.svelte';
-	import type { Format } from './format.ts';
+	import type { Format } from '#lib/story/format.ts';
 	import Route from './Route.svelte';
 	import Beside from './scenes/Beside.svelte';
 	import Day from './scenes/Day.svelte';

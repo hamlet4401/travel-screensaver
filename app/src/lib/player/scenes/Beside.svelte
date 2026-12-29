@@ -5,7 +5,7 @@
 	import Caption from '../Caption.svelte';
 	import { useDaylight } from '../daylight.svelte.ts';
 	import Dots from '../Dots.svelte';
-	import type { Format } from '../format.ts';
+	import type { Format } from '#lib/story/format.ts';
 
 	type Props = { scene: MediaScene; part: number; format: Format };
 	let { scene, part, format }: Props = $props();

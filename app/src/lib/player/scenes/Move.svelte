@@ -4,7 +4,7 @@
 	import { fly, follow, useCamera } from '../camera.svelte.ts';
 	import Caption from '../Caption.svelte';
 	import { useDaylight } from '../daylight.svelte.ts';
-	import type { Format } from '../format.ts';
+	import type { Format } from '#lib/story/format.ts';
 	import Route from '../Route.svelte';
 	import { trackOf } from '../track.ts';
 	import Traveller from '../Traveller.svelte';

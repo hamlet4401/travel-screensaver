@@ -7,8 +7,3 @@
 	--color-sign: oklch(0.36 0.06 50);
 	--color-letter: oklch(0.97 0.01 90);
 }
-
-/* Grows with the screen, so that it can be read from the couch. */
-:root {
-	font-size: 2.2vmin;
-}

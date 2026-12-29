@@ -9,5 +9,5 @@ export const load: PageServerLoad = async ({ cookies }) => {
 	const trip = trips.find((id) => id === cookies.get('trip')) ?? trips[0];
 	if (!trip) error(404, 'Er zijn nog geen reizen om af te spelen.');
 
-	redirect(307, resolve('/[trip]', { trip }));
+	redirect(307, resolve('/(screen)/[trip]', { trip }));
 };

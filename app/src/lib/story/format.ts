@@ -1,5 +1,5 @@
 /** Writes days, times and distances the way people do in the language of the settings. */
-import type { Moment } from '#lib/story/scene.ts';
+import type { Moment } from './scene.ts';
 
 export type Format = ReturnType<typeof createFormat>;
 
