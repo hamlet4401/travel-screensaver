@@ -1,0 +1,71 @@
+/** Reads the pins of a Google My Maps map that is shared by link. */
+import { distance } from '@turf/turf';
+import { XMLParser } from 'fast-xml-parser';
+import { z } from 'zod';
+import type { Position } from '#lib/trip/trip.ts';
+
+const SAME_SPOT = 0.005;
+
+/** A pin is on the route when its layer also has a line, as Google draws for directions. */
+export type Pin = { name: string; position: Position; onRoute: boolean };
+
+const Placemark = z.object({
+	name: z.string(),
+	Point: z.object({ coordinates: z.string() }).optional(),
+	LineString: z.unknown().optional(),
+	ExtendedData: z.unknown().optional()
+});
+
+const Kml = z.object({
+	kml: z.object({
+		Document: z.object({
+			Folder: z.array(z.object({ Placemark: z.array(Placemark).default([]) }))
+		})
+	})
+});
+
+export async function readMap(link: string) {
+	const id = new URL(link).searchParams.get('mid');
+	const response = await fetch(`https://www.google.com/maps/d/kml?forcekml=1&mid=${id}`);
+	if (!response.ok) throw new Error(`Google My Maps answered with ${response.status}`);
+
+	return toPins(await response.text());
+}
+
+export function toPins(kml: string) {
+	const parser = new XMLParser({
+		parseTagValue: false,
+		isArray: (name) => name === 'Folder' || name === 'Placemark'
+	});
+	const layers = Kml.parse(parser.parse(kml)).kml.Document.Folder;
+
+	const pins: Pin[] = [];
+	for (const { Placemark: placemarks } of layers) {
+		const onRoute = placemarks.some(({ LineString }) => LineString);
+
+		for (const { name, Point, ExtendedData } of placemarks) {
+			const isPhoto = Boolean(ExtendedData);
+			if (!Point || isPhoto) continue;
+
+			const pin = { name: shortName(name), position: toPosition(Point.coordinates), onRoute };
+			const known = pins.find((other) => isSamePlace(other, pin));
+			if (known) known.onRoute ||= onRoute;
+			else pins.push(pin);
+		}
+	}
+	return pins;
+}
+
+function isSamePlace(one: Pin, other: Pin) {
+	return one.name === other.name || distance(one.position, other.position) < SAME_SPOT;
+}
+
+/** `8FVC+2V Harbour, Atlantis` is an address with a plus code, `Harbour` is the name. */
+function shortName(name: string) {
+	return name.split(',')[0].replace(/^[0-9A-Z]{4,8}\+[0-9A-Z]{2,3} /, '');
+}
+
+function toPosition(coordinates: string): Position {
+	const [longitude, latitude] = coordinates.split(',').map(Number);
+	return [longitude, latitude];
+}

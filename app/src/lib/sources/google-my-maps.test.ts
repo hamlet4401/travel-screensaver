@@ -1,0 +1,45 @@
+import { expect, test } from 'vitest';
+import { toPins } from './google-my-maps.ts';
+
+test('reads each place once, by its own name and without the photos', () => {
+	const kml = `
+		<kml>
+			<Document>
+				<Folder>
+					<Placemark>
+						<name>Directions from Harbour to Lighthouse</name>
+						<LineString><coordinates>1,2,0 3,4,0</coordinates></LineString>
+					</Placemark>
+					<Placemark>
+						<name>8FVC+2V Harbour, Atlantis</name>
+						<Point><coordinates>1,2,0</coordinates></Point>
+					</Placemark>
+					<Placemark>
+						<name>Lighthouse</name>
+						<Point><coordinates>3,4,0</coordinates></Point>
+					</Placemark>
+				</Folder>
+				<Folder>
+					<Placemark>
+						<name>Cafe</name>
+						<Point><coordinates>5,6,0</coordinates></Point>
+					</Placemark>
+					<Placemark>
+						<name>Lighthouse</name>
+						<Point><coordinates>3,4,0</coordinates></Point>
+					</Placemark>
+					<Placemark>
+						<name>IMG_1234.jpg</name>
+						<ExtendedData><Data name="gx_media_links"><value>photo</value></Data></ExtendedData>
+						<Point><coordinates>7,8,0</coordinates></Point>
+					</Placemark>
+				</Folder>
+			</Document>
+		</kml>`;
+
+	expect(toPins(kml)).toEqual([
+		{ name: 'Harbour', position: [1, 2], onRoute: true },
+		{ name: 'Lighthouse', position: [3, 4], onRoute: true },
+		{ name: 'Cafe', position: [5, 6], onRoute: false }
+	]);
+});
