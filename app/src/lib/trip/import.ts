@@ -11,9 +11,6 @@ const AT_PIN = 0.075;
 const AROUND_PIN = 1;
 const PASSING_BY = 15 * 60 * 1000;
 
-/** What stands in front of the name of an album, such as `2026-01-01_2026-01-07_`. */
-const DATES = /^\d{4}[\d\s_-]*(?=\p{L})/u;
-
 /** A piece of the Timeline: a ride, being around a pin, or neither. */
 type Stretch = { by?: Vehicle; pin?: Pin; path: Sighting[] };
 
@@ -30,13 +27,18 @@ export async function importTrip(
 	}
 
 	return {
-		name: title.replace(DATES, ''),
+		name: nameOf(title),
 		album,
 		map,
 		places: pins.map(({ name, position }) => ({ name, position })),
 		steps: await toSteps(stretches),
 		until: stretches[stretches.length - 1].path.at(-1)!.time
 	};
+}
+
+/** The title of an album without the dates in front of it, such as `2026-01-01_2026-01-07_`. */
+export function nameOf(title: string) {
+	return title.replace(/^\d{4}[\d\s_-]*(?=\p{L})/u, '');
 }
 
 /** From the first pin to the last, so home and the way from and to it stay out. */
