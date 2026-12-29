@@ -47,14 +47,8 @@ export function saveTrip(id: string, trip: Trip) {
 	return saveJson(fileOf(id), Trip.parse(trip));
 }
 
-/** One change after the other, so that none gets lost. */
 export function changeTrip(id: string, change: (trip: Trip) => Trip | Promise<Trip>) {
-	const last = changing.get(id)?.catch(() => {});
-	const changed = Promise.resolve(last).then(async () =>
-		saveTrip(id, await change(await readTrip(id)))
-	);
-	changing.set(id, changed);
-	return changed;
+	return inTurn(fileOf(id), async () => saveTrip(id, await change(await readTrip(id))));
 }
 
 export function removeTrip(id: string) {
@@ -65,8 +59,8 @@ export async function readSettings() {
 	return Settings.parse(existsSync(SETTINGS) ? await readJson(SETTINGS) : {});
 }
 
-export function saveSettings(settings: Settings) {
-	return saveJson(SETTINGS, settings);
+export function changeSettings(change: (settings: Settings) => Settings) {
+	return inTurn(SETTINGS, async () => saveJson(SETTINGS, change(await readSettings())));
 }
 
 export async function readJson(path: string): Promise<unknown> {
@@ -78,6 +72,14 @@ export async function saveJson(path: string, content: unknown) {
 	await mkdir(dirname(path), { recursive: true });
 	await writeFile(`${path}.new`, JSON.stringify(content));
 	await rename(`${path}.new`, path);
+}
+
+/** One change of a file after the other, so that none gets lost. */
+function inTurn(path: string, change: () => Promise<void>) {
+	const last = changing.get(path) ?? Promise.resolve();
+	const changed = last.catch(() => {}).then(change);
+	changing.set(path, changed);
+	return changed;
 }
 
 function fileOf(id: string) {
