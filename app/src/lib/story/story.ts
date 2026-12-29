@@ -183,10 +183,14 @@ function whereabouts(
 		return { position: geometry.coordinates as Position, left: whole - gone };
 	}
 
-	const [closest] = others
-		.filter((other) => other.position)
-		.toSorted((one, other) => apart(one) - apart(other));
-	return { position: position ?? closest?.position ?? step.position };
+	return { position: position ?? findClosest()?.position ?? step.position };
+
+	function findClosest() {
+		const [closest] = others
+			.filter((other) => other.position)
+			.toSorted((one, other) => apart(one) - apart(other));
+		return closest;
+	}
 
 	function apart(other: Media) {
 		return Math.abs(hours(taken, other.taken));
@@ -261,7 +265,7 @@ export function dayOf(time: string) {
 	return Temporal.PlainDateTime.from(time).subtract(DAY_STARTS).toPlainDate().toString();
 }
 
-function momentOf(time: string): Moment {
+export function momentOf(time: string): Moment {
 	const utc = Date.parse(time);
 	const local = Temporal.PlainDateTime.from(time).toZonedDateTime('UTC').epochMilliseconds;
 
