@@ -14,6 +14,12 @@ test('a round walk without a road that fits stays as it is', async () => {
 	expect(await followRoads(ROUND, 'pedestrian')).toEqual(ROUND);
 });
 
+test('asks once more when it is refused', async () => {
+	answerWith(new Response(null, { status: 429 }), roadAlong(ROUND));
+
+	expect(await followRoads(ROUND, 'pedestrian')).toEqual(ROUND);
+});
+
 function answerWith(...answers: Response[]) {
 	vi.stubGlobal('fetch', () => Promise.resolve(answers.shift()));
 }

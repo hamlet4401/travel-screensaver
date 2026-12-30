@@ -9,6 +9,7 @@ import { request } from './request.ts';
 const WEBSITE = 'Routeplanner Valhalla';
 const SERVER = 'https://valhalla1.openstreetmap.de';
 const PAUSE_BETWEEN_REQUESTS = 1000;
+const PAUSE_AFTER_REFUSAL = 5000;
 const PRECISION = 6;
 
 /** A GPS error sends the path this much further than the straight way, in times and in kilometres. */
@@ -52,18 +53,23 @@ export async function followRoads(path: Position[], costing: Travel): Promise<Po
 	}
 }
 
+/** Asks once more after a refusal, because an import has many questions for a free server. */
 async function ask(question: string, body: object) {
-	await setTimeout(PAUSE_BETWEEN_REQUESTS);
-	const response = await request(WEBSITE, `${SERVER}/${question}`, {
-		method: 'POST',
-		headers: { 'user-agent': 'travel-screensaver' },
-		body: JSON.stringify(body)
-	});
+	const response = await send(PAUSE_BETWEEN_REQUESTS).catch(() => send(PAUSE_AFTER_REFUSAL));
 	const { trip, alternates } = Answer.parse(await response.json());
 	const isBroken = Boolean(alternates);
 	if (!trip || isBroken) return;
 
 	return polyline.toGeoJSON(trip.legs[0].shape, PRECISION).coordinates as Position[];
+
+	async function send(pause: number) {
+		await setTimeout(pause);
+		return request(WEBSITE, `${SERVER}/${question}`, {
+			method: 'POST',
+			headers: { 'user-agent': 'travel-screensaver' },
+			body: JSON.stringify(body)
+		});
+	}
 }
 
 function kilometres(route: Position[]) {
