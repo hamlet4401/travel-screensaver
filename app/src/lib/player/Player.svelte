@@ -109,7 +109,7 @@
 
 <div class="h-dvh cursor-none overflow-hidden">
 	<div
-		class="relative origin-top-left"
+		class="@container relative origin-top-left"
 		style:width="{innerWidth / scale}px"
 		style:height="{innerHeight / scale}px"
 		style:scale

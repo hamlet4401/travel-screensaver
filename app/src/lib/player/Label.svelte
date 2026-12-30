@@ -12,7 +12,7 @@
 	transition:takeTurns|global
 >
 	<h1
-		class="max-w-225 text-8xl leading-none font-semibold tracking-tight text-balance wrap-break-word first-letter:uppercase"
+		class="max-w-225 text-[min(6rem,15cqi)] leading-none font-semibold tracking-tight text-balance wrap-break-word first-letter:uppercase"
 	>
 		{title}
 	</h1>
