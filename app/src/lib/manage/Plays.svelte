@@ -16,7 +16,7 @@
 			name="plays"
 			bind:checked={isChecked}
 			onchange={({ currentTarget }) => currentTarget.form?.requestSubmit()}
-			class="size-5 shrink-0 accent-sign"
+			class="size-5 shrink-0 accent-accent"
 		/>
 		Speelt af op het scherm
 	</label>

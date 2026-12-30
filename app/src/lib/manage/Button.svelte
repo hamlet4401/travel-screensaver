@@ -16,8 +16,8 @@
 	{...rest}
 	class={[
 		'flex min-h-11 w-fit items-center gap-2 rounded-lg border px-4 font-semibold transition-colors',
-		'in-aria-busy:cursor-progress in-aria-busy:opacity-50 aria-pressed:border-sign aria-pressed:bg-sign aria-pressed:text-letter',
-		main ? 'border-sign bg-sign text-letter hover:bg-sign/85' : 'border-line hover:bg-panel'
+		'in-aria-busy:cursor-progress in-aria-busy:opacity-50 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-page',
+		main ? 'border-ink bg-ink text-page hover:bg-ink/85' : 'border-line hover:bg-panel'
 	]}
 >
 	{@render children()}

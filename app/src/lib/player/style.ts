@@ -1,6 +1,6 @@
 /** The look of the map: a drawn tourist map, in the light of the hour. */
-import extended from '@fontsource-variable/national-park/files/national-park-latin-ext-wght-normal.woff2';
-import basic from '@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2';
+import extended from '@fontsource-variable/albert-sans/files/albert-sans-latin-ext-wght-normal.woff2';
+import basic from '@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2';
 import type { ExpressionSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
 
 /** The first layer with names, so that the route can go right under them. */
@@ -10,7 +10,7 @@ export const NAMES = 'water-names';
 export const ROUTE = 'oklch(0.63 0.22 33)';
 export const PAST = 'oklch(0.63 0.22 33 / 0.8)';
 
-export const FONT = 'National Park';
+export const FONT = 'Albert Sans';
 const EXTENDED_LETTERS = ['U+100-24F', 'U+1E00-1EFF'];
 
 const NASA = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best';

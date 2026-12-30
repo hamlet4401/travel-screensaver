@@ -51,6 +51,6 @@
 	</div>
 	<progress
 		aria-label="De reis wordt gemaakt"
-		class="hidden w-full accent-sign in-[form[aria-busy=true]]:block"
+		class="hidden w-full accent-accent in-[form[aria-busy=true]]:block"
 	></progress>
 </Form>

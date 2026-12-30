@@ -33,7 +33,7 @@
 				>
 					<Thumbnail {url} alt="{type === 'video' ? 'Video' : 'Foto'} van {taken.slice(11, 16)}" />
 					{#if type === 'video'}
-						<Play class="absolute inset-0 m-auto size-6 fill-letter text-letter" />
+						<Play class="absolute inset-0 m-auto size-6 fill-white text-white" />
 					{/if}
 				</button>
 			</li>
