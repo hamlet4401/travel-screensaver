@@ -47,8 +47,32 @@ test('walking past a place is no stop, unless there is a photo of it', () => {
 	]);
 });
 
-test('a point far off the way is a mistake of the phone', () => {
-	expect(namesOf([go('walk', '10:00', HARBOUR, HOME, HOME, HARBOUR)])).toEqual(['Harbour']);
+test('nobody walks that fast, so the phone was wrong', () => {
+	const nearHome: Position = [9, 9.1];
+
+	expect(namesOf([go('walk', '10:00', HARBOUR, HOME, nearHome, HARBOUR)])).toEqual(['Harbour']);
+});
+
+test('a walk to a view and back is no mistake', () => {
+	const view: Position = [0, 0.005];
+	const [{ path }] = findStretches([go('walk', '10:00', HARBOUR, view, HARBOUR)], pins, []);
+
+	expect(path.map(({ position }) => position)).toContainEqual(view);
+});
+
+test('a long walk is no ride, also when the phone did not follow it', async () => {
+	const walk: Period = {
+		type: 'walk',
+		path: [
+			{ time: at('10:00'), position: HARBOUR },
+			{ time: at('10:40'), position: LIGHTHOUSE }
+		]
+	};
+
+	expect(await stepsOf(walk)).toMatchObject([
+		{ name: 'Harbour' },
+		{ name: 'Lighthouse', route: [HARBOUR, LIGHTHOUSE] }
+	]);
 });
 
 test('you stay where you were seen, also when the place itself is further on', async () => {

@@ -46,7 +46,9 @@ export function findStretches(timeline: Period[], pins: Pin[], media: Media[]) {
 	const all = join(located.slice(first, last + 1));
 
 	return join(
-		all.map((stretch, index) => (isPassingBy(all, index, media) ? { path: stretch.path } : stretch))
+		all.map((stretch, index) =>
+			isPassingBy(all, index, media) ? { ...stretch, pin: undefined } : stretch
+		)
 	);
 }
 
@@ -68,7 +70,7 @@ function join(stretches: Stretch[]) {
 function isSameStop(last: Stretch, stretch: Stretch) {
 	if (last.by || stretch.by) return false;
 	if (last.pin && stretch.pin) return last.pin === stretch.pin;
-	return !isTooFar(lastSighting(last).position, stretch.path[0].position);
+	return stretch.isWalked || !isTooFar(lastSighting(last).position, stretch.path[0].position);
 }
 
 /** Walking past a pin, between two other stops, without taking a photo. */
@@ -84,14 +86,14 @@ function isPassingBy(stretches: Stretch[], index: number, media: Media[]) {
 /** Each step starts where the one before ended. */
 async function toSteps(stretches: Stretch[], media: Media[]) {
 	const steps: Step[] = [];
-	for (const [index, { by, pin, path }] of stretches.entries()) {
+	for (const [index, { by, pin, path, isWalked }] of stretches.entries()) {
 		const [{ time: from, position: start }] = path;
 		const last = index > 0 ? lastSighting(stretches[index - 1]) : undefined;
-		const isRide = last && !by && isTooFar(last.position, start);
+		const isRide = last && !by && !isWalked && isTooFar(last.position, start);
 		if (isRide) steps.push(await guessRide(addSeconds(from, -1), last.position, start));
 
 		const sightings = last && !isRide ? [last, ...path] : path;
-		const positions = withoutDetours(sightings, media).map(({ position }) => position);
+		const positions = withoutDetours(sightings, media, by).map(({ position }) => position);
 		if (by) steps.push({ type: 'ride', by, from, route: await rideRoute(by, positions) });
 		if (pin) {
 			const { name, position } = pin;
