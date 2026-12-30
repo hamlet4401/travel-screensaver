@@ -24,6 +24,13 @@ export async function listPlaying() {
 	return trips.filter((id) => !hidden.includes(id));
 }
 
+export function setPlaying(id: string, plays: boolean) {
+	return changeSettings(({ hidden, ...others }) => {
+		const rest = hidden.filter((other) => other !== id);
+		return { ...others, hidden: plays ? rest : [...rest, id] };
+	});
+}
+
 export async function readTrip(id: string) {
 	if (!(await listTrips()).includes(id)) error(404, `Er is geen reis met de naam ${id}.`);
 
@@ -45,11 +52,12 @@ export function changeTrip(id: string, change: (trip: Trip) => Trip | Promise<Tr
 	return inTurn(fileOf(id), async () => saveTrip(id, await change(await readTrip(id))));
 }
 
-/** Gives the trip back, because there is more to forget than its file. */
+/** If you add it again, it plays. Gives the trip back, because there is more to forget than its file. */
 export function removeTrip(id: string) {
 	return inTurn(fileOf(id), async () => {
 		const trip = await readTrip(id);
 		await rm(fileOf(id));
+		await setPlaying(id, true);
 		return trip;
 	});
 }

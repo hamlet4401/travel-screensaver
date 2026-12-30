@@ -2,7 +2,14 @@ import { error, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { resolve } from '$app/paths';
 import { tryAlbum } from '#lib/server/albums.ts';
-import { addTrip, changeSettings, listTrips, readSettings, readTrip } from '#lib/server/data.ts';
+import {
+	addTrip,
+	changeSettings,
+	listTrips,
+	readSettings,
+	readTrip,
+	setPlaying
+} from '#lib/server/data.ts';
 import { readForm } from '#lib/server/form.ts';
 import { createFormat } from '#lib/story/format.ts';
 import { Pace, SHORTEST, type Settings } from '#lib/story/settings.ts';
@@ -23,10 +30,7 @@ export const actions: Actions = {
 			request,
 			z.object({ trip: z.string(), plays: z.string().optional() })
 		);
-		await changeSettings(({ hidden, ...others }) => {
-			const rest = hidden.filter((id) => id !== trip);
-			return { ...others, hidden: plays ? rest : [...rest, trip] };
-		});
+		await setPlaying(trip, Boolean(plays));
 	},
 
 	async open({ request }) {
