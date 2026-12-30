@@ -32,6 +32,8 @@ You look at a tourist map that comes to life. The way you went is drawn on it, b
 
 The photos are what it is about. The map tells how you got there, and gives you time between them. So everything is calm: one thing moves at a time, slowly, and nothing asks for attention.
 
+This is about the player on the TV. The [pages in Home Assistant](#the-pages-in-home-assistant) come last.
+
 ## Colors
 
 - **Sign** and **letter**: the brown and the cream of the signs, and nothing else.
@@ -75,5 +77,14 @@ No shadows, no blur and no glass. Depth comes from the relief, the buildings and
 - Do look at every change by night, at dusk and by day, on 1920×1080, on 960×540 and on a very wide screen.
 - Do give a new colour on the map its three values, so that it follows the light.
 - Do keep the photos still for people who ask their system for less motion.
-- Don't put words in the components. Dates, times and distances come from `Intl`, the rest from the trip.
+- Don't put words in the player. Dates, times and distances come from `Intl`, the rest from the trip.
 - Don't leave anything on the same spot for hours.
+
+## The pages in Home Assistant
+
+Where you add and correct the trips is a tool, not a show. So these pages are plain, have letters of the normal size, and are light or dark like the device you are on.
+
+- **The same family**: the typeface, the brown and the cream of the signs. Brown is only for what you came to do, once per form, and for what is chosen. The other colours are in [`layout.css`](app/src/routes/layout.css), each with a value for light and for dark.
+- **For a thumb too**: everything you can press is at least 44 pixels high, and everything fits on a phone.
+- **In its place**: a correction opens in the list where it belongs, not in a window over it. What goes wrong stands in the form where it happened, with what you can do about it.
+- **Words**: in Dutch, short, and a button says what it does.

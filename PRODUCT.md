@@ -18,7 +18,7 @@ To think back to a trip: that you were there and did that. It is meant to be enj
 
 - Runs by itself on a TV all day, trip after trip, and later perhaps on other screens in the house. Nobody touches it.
 - A trip is made out of what they already have: a shared Google Photos album, a Google My Maps map and the Timeline of a phone.
-- Choosing albums and maps and changing a few settings will be done in Home Assistant. That part does not exist yet.
+- In Home Assistant you add a trip, correct it, choose which trips play and how long everything stays on the screen. That is done now and then, on a computer or a phone.
 
 ## Capabilities and Constraints
 
