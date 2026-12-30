@@ -54,7 +54,7 @@
 		onplay(at);
 
 		const next = findReady(at + 1);
-		if (scene.type !== 'media') await settle();
+		if (!isReady || scene.type !== 'media') await settle();
 		if (index !== at) return;
 		isReady = true;
 		await progress.set(1, { duration: scene.seconds * 1000 });
