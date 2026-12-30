@@ -61,7 +61,9 @@ export function toPins(kml: string) {
 			else pins.push(pin);
 		}
 	}
-	return pins.map((pin, index) => ({ ...pin, name: uniqueName(pin, pins.slice(0, index)) }));
+
+	const taken = new Set<string>();
+	return pins.map((pin) => ({ ...pin, name: uniqueName(pin.name, taken) }));
 }
 
 function isSamePlace(one: Pin, other: Pin) {
@@ -70,9 +72,11 @@ function isSamePlace(one: Pin, other: Pin) {
 }
 
 /** A place is known by its name, so `Old Town` in the next city becomes `Old Town 2`. */
-function uniqueName({ name }: Pin, before: Pin[]) {
-	const same = before.filter((other) => other.name === name);
-	return same.length > 0 ? `${name} ${same.length + 1}` : name;
+function uniqueName(name: string, taken: Set<string>) {
+	let unique = name;
+	for (let number = 2; taken.has(unique); number++) unique = `${name} ${number}`;
+	taken.add(unique);
+	return unique;
 }
 
 /** `8FVC+2V Harbour, Atlantis` is an address with a plus code, `Harbour` is the name. */
