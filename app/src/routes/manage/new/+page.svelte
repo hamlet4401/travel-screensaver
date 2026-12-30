@@ -23,6 +23,9 @@
 	/** The rest of the Timeline stays on this device. */
 	async function keepDays(formData: FormData) {
 		const file = formData.get('timeline') as File;
+		formData.delete('timeline');
+		if (file.size === 0) return;
+
 		try {
 			const periods = readTimeline(await file.text(), data.from, data.until);
 			formData.set('timeline', JSON.stringify(periods));
@@ -61,11 +64,10 @@
 	/>
 	<Field
 		label="Tijdlijn"
-		hint="Op je Android-telefoon: Instellingen, Locatie, Locatieservices, Tijdlijn, Tijdlijngegevens exporteren. Alleen de dagen van deze reis worden gelezen, de rest blijft op dit toestel."
+		hint="Mag leeg blijven, maar dan zeggen alleen de foto’s waar je was. Op je Android-telefoon: Instellingen, Locatie, Locatieservices, Tijdlijn, Tijdlijngegevens exporteren. Alleen de dagen van deze reis worden gelezen, de rest blijft op dit toestel."
 		name="timeline"
 		type="file"
 		accept=".json"
-		required
 	/>
 	<div class="flex flex-wrap gap-2">
 		<Button main>Maak de reis</Button>

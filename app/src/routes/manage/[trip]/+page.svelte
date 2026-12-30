@@ -1,4 +1,4 @@
-<!-- @component A trip step by step, to correct what the Timeline got wrong. -->
+<!-- @component A trip step by step, to correct what is wrong. -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import AddStop from '#lib/manage/AddStop.svelte';
@@ -40,7 +40,7 @@
 {#if data.missing.length > 0}
 	<Section
 		title="Nog niet in de reis"
-		hint="Deze plaatsen staan op je kaart, maar volgens de tijdlijn was je er niet. Kies er een om ze toe te voegen."
+		hint="Deze plaatsen staan op je kaart, maar niets toont dat je er was. Kies er een om ze toe te voegen."
 	>
 		<div class="flex flex-wrap gap-2">
 			{#each data.missing as name (name)}

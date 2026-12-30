@@ -4,7 +4,7 @@ import type { Pin } from '#lib/sources/google-my-maps.ts';
 import type { Period } from '#lib/sources/google-timeline.ts';
 import { takenBetween, type Album, type Media } from './album.ts';
 import { connect, isAt } from './connect.ts';
-import { guessRide } from './guess.ts';
+import { guessRide, guessTimeline } from './guess.ts';
 import { locate, withoutDetours, type Stretch } from './locate.ts';
 import { isTooFar, rideRoute, walkRoute } from './route.ts';
 import { addSeconds, type Step, type Trip } from './trip.ts';
@@ -12,15 +12,18 @@ import { addSeconds, type Step, type Trip } from './trip.ts';
 const PASSING_BY = 15 * 60 * 1000;
 
 /** What a trip is made from, with the links to where it came from. */
-type Sources = Pick<Trip, 'album' | 'map'> & { pins: Pin[]; timeline: Period[] };
+type Sources = Pick<Trip, 'album' | 'map'> & { pins: Pin[]; timeline?: Period[] };
 
 export async function importTrip(
 	{ title, media }: Album,
-	{ album, map, pins, timeline }: Sources
+	{ album, map, pins, timeline = guessTimeline(media) }: Sources
 ): Promise<Trip> {
 	const stretches = findStretches(timeline, pins, media);
 	if (stretches.length === 0) {
-		error(400, 'Op de dagen van dit album kwam je volgens de tijdlijn nergens op deze kaart.');
+		error(
+			400,
+			'Niets toont dat je op de dagen van dit album ergens op deze kaart was. Kijk de kaart na, of kies een tijdlijn met die dagen.'
+		);
 	}
 
 	return connect({
@@ -29,7 +32,8 @@ export async function importTrip(
 		map,
 		places: pins.map(({ name, position }) => ({ name, position })),
 		steps: await toSteps(stretches, media),
-		until: lastSighting(stretches[stretches.length - 1]).time
+		// A step lasts up to its end, and the last photo is part of it.
+		until: addSeconds(lastSighting(stretches[stretches.length - 1]).time, 1)
 	});
 }
 

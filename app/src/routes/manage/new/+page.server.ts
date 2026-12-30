@@ -14,7 +14,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 const Sources = z.object({
 	map: z.url(),
-	timeline: z.preprocess((text): unknown => JSON.parse(String(text)), z.array(Period))
+	timeline: z.preprocess((text): unknown => JSON.parse(String(text)), z.array(Period)).optional()
 });
 
 export const load: PageServerLoad = async ({ url }) => {

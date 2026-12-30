@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import type { Period } from '#lib/sources/google-timeline.ts';
 import type { Media } from './album.ts';
+import { guessTimeline } from './guess.ts';
 import { findStretches, importTrip } from './import.ts';
 import { localTime, type Position } from './trip.ts';
 
@@ -109,6 +110,23 @@ test('you stay where you are, as long as another place is not much closer', () =
 	).toEqual(['Harbour']);
 });
 
+test('without a Timeline you went to the next place in the longest pause between photos', () => {
+	const photos = [photo('10:00', HARBOUR), photo('10:10'), photo('12:00'), photo('12:20', MARKET)];
+	const stretches = findStretches(guessTimeline(photos), pins, photos);
+
+	expect(stretches.map(({ pin, path }) => [pin?.name, path[0].time])).toEqual([
+		['Harbour', at('10:00')],
+		['Market', at('12:00')]
+	]);
+});
+
+test('without a Timeline the trip still lasts from the first photo to the last', () => {
+	const photos = [photo('09:50'), photo('10:00', HARBOUR), photo('10:10')];
+	const [{ path }] = findStretches(guessTimeline(photos), pins, photos);
+
+	expect([path[0].time, path[path.length - 1].time]).toEqual([at('09:50'), at('10:10')]);
+});
+
 function namesOf(timeline: Period[], ...media: Media[]) {
 	return findStretches(timeline, pins, media).flatMap(({ by, pin }) => by ?? pin?.name ?? []);
 }
@@ -131,7 +149,7 @@ function go(type: Period['type'], start: string, ...positions: Position[]): Peri
 	return { type, path };
 }
 
-function photo(time: string, position: Position): Media {
+function photo(time: string, position?: Position): Media {
 	const url = 'https://photos.example/photo';
 	return { id: time, type: 'photo', url, width: 4, height: 3, taken: at(time), position };
 }
