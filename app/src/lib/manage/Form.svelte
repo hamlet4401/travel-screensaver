@@ -9,9 +9,10 @@
 		/** Changes what is sent, or gives the reason why that is not possible. */
 		prepare?: (formData: FormData) => Promise<string | undefined>;
 		onsaved?: () => void;
+		onfailed?: () => void;
 		children: Snippet;
 	};
-	let { prepare, onsaved, children, ...rest }: Props = $props();
+	let { prepare, onsaved, onfailed, children, ...rest }: Props = $props();
 
 	let isBusy = $state(false);
 	let problem = $state<string>();
@@ -33,7 +34,8 @@
 			else await refreshAll();
 
 			isBusy = false;
-			if (!problem) onsaved?.();
+			if (problem) onfailed?.();
+			else onsaved?.();
 		};
 	};
 </script>

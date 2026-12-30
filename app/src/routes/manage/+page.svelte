@@ -4,6 +4,7 @@
 	import Button from '#lib/manage/Button.svelte';
 	import Field from '#lib/manage/Field.svelte';
 	import Form from '#lib/manage/Form.svelte';
+	import Plays from '#lib/manage/Plays.svelte';
 	import Section from '#lib/manage/Section.svelte';
 	import Thumbnail from '#lib/manage/Thumbnail.svelte';
 	import type { PageProps } from './$types';
@@ -40,19 +41,7 @@
 					{:else}
 						<p class="text-quiet">{trip.count} foto’s en video’s, {trip.duration}</p>
 					{/if}
-					<Form action="?/play">
-						<input type="hidden" name="trip" value={trip.id} />
-						<label class="flex min-h-11 w-fit cursor-pointer items-center gap-2">
-							<input
-								type="checkbox"
-								name="plays"
-								checked={trip.plays}
-								onchange={({ currentTarget }) => currentTarget.form?.requestSubmit()}
-								class="size-5 accent-sign"
-							/>
-							Speelt af op het scherm
-						</label>
-					</Form>
+					<Plays trip={trip.id} plays={trip.plays} />
 				</div>
 				<div class="flex flex-wrap gap-2">
 					<Button href={resolve('/(screen)/[trip]', { trip: trip.id })} data-sveltekit-reload>
