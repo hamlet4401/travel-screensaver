@@ -15,7 +15,8 @@ export function createFormat(locale: string) {
 	});
 
 	return {
-		day: (moment: Moment) => day.format(onTheClock(moment)),
+		// The number stays on one line with the month.
+		day: (moment: Moment) => day.format(onTheClock(moment)).replace(/(\d) /, '$1\u00a0'),
 		days: (from: Moment, until: Moment) => days.formatRange(onTheClock(from), onTheClock(until)),
 		time: (moment: Moment) => time.format(onTheClock(moment))
 	};
