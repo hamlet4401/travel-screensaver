@@ -2,10 +2,10 @@
 <script lang="ts">
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import type { Vehicle } from '#lib/trip/trip.ts';
-	import VehicleIcon from '#lib/VehicleIcon.svelte';
 	import Button from './Button.svelte';
 	import Field from './Field.svelte';
 	import Form from './Form.svelte';
+	import VehicleIcon from './VehicleIcon.svelte';
 
 	/** Either the name of the place, or the vehicle that takes you there. */
 	type Props = { from: string; name?: string; by?: Vehicle };
