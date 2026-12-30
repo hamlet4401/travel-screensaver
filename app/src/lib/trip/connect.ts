@@ -9,7 +9,7 @@ const SAME_SPOT = 0.1;
 /** Joins two parts of the same stop, and walks to a step when the one before ended elsewhere. */
 export async function connect(trip: Trip): Promise<Trip> {
 	const steps: Step[] = [];
-	for (const step of trip.steps) {
+	for (const step of trip.steps.filter(hasOwnStart)) {
 		const last = steps.at(-1);
 		const way = last && (await walkTo(step, last));
 		if (last?.type === 'stop' && step.type === 'stop' && last.name === step.name) {
@@ -24,6 +24,12 @@ export async function connect(trip: Trip): Promise<Trip> {
 
 export function isAt(one: Position, other: Position, reach = 0) {
 	return distance(one, other) <= reach;
+}
+
+/** Not when you were gone at once, to a stop that starts at the same moment. */
+function hasOwnStart(step: Step, index: number, steps: Step[]) {
+	const next = steps[index + 1];
+	return step.type === 'ride' || next?.type !== 'stop' || step.from !== next.from;
 }
 
 /** From one ride to the next is no walk, because there is no stop it belongs to. */

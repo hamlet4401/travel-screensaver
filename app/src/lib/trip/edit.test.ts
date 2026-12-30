@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { addStop, changeVehicle, leaveOut, rename } from './edit.ts';
 import type { Place, Trip } from './trip.ts';
 
@@ -84,15 +84,24 @@ test('the name of another place moves the stop there', async () => {
 	expect(steps[2]).toMatchObject(MARKET);
 });
 
-test('a stop that starts together with a ride stays as it is', async () => {
+describe('a stop that starts together with a ride', () => {
 	const steps = trip.steps.with(0, { type: 'stop', ...HARBOUR, from: at('10:00'), route: [] });
 
-	expect(tell(await changeVehicle({ ...trip, steps }, at('10:00'), 'ferry'))).toEqual([
-		'10:00 Harbour',
-		'10:00 ferry',
-		'11:00 Lighthouse',
-		'12:00 end'
-	]);
+	test('stays as it is when the ride changes', async () => {
+		expect(tell(await changeVehicle({ ...trip, steps }, at('10:00'), 'ferry'))).toEqual([
+			'10:00 Harbour',
+			'10:00 ferry',
+			'11:00 Lighthouse',
+			'12:00 end'
+		]);
+	});
+
+	test('makes way for the stop you walked to instead', async () => {
+		expect(tell(await changeVehicle({ ...trip, steps }, at('10:00'), 'foot'))).toEqual([
+			'10:00 Lighthouse',
+			'12:00 end'
+		]);
+	});
 });
 
 test('a ride on foot belongs to the stop it leads to', async () => {
