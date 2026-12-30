@@ -22,7 +22,7 @@ export async function importTrip(
 	if (stretches.length === 0) {
 		error(
 			400,
-			'Niets toont dat je op de dagen van dit album ergens op deze kaart was. Kijk de kaart na, of kies een tijdlijn met die dagen.'
+			'Niets toont dat je op de dagen van dit album ergens op deze kaart was. Kijk na of de kaart klopt en of het album de fotolocaties deelt, of kies een tijdlijn met die dagen.'
 		);
 	}
 

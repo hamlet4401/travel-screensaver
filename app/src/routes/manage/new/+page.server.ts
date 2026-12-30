@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { resolve } from '$app/paths';
-import { getAlbum } from '#lib/server/albums.ts';
+import { getAlbum, refreshAlbum } from '#lib/server/albums.ts';
 import { findTrip, readSettings } from '#lib/server/data.ts';
 import { readForm } from '#lib/server/form.ts';
 import { makeTrip, progressOf } from '#lib/server/making.ts';
@@ -37,8 +37,11 @@ export const actions: Actions = {
 	async default({ request, url }) {
 		const { album } = await findAlbum(url);
 		const { map, timeline } = await readForm(request, Sources);
-		const [pins, photos] = await Promise.all([readMap(map), getAlbum(album)]);
-		void makeTrip(album, () => importTrip(photos, { album, map, pins, timeline }));
+		const pins = await readMap(map);
+		// Read again, because the locations of the photos may only be shared since a moment ago.
+		void makeTrip(album, async () =>
+			importTrip(await refreshAlbum(album), { album, map, pins, timeline })
+		);
 	}
 };
 

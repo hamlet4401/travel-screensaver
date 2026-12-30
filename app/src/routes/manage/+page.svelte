@@ -62,7 +62,7 @@
 	<form action={resolve('/manage/new')} class="grid gap-4">
 		<Field
 			label="Album"
-			hint="De link die je krijgt als je een album deelt in Google Foto’s."
+			hint="De link die je krijgt als je een album deelt in Google Foto’s. Zet daar bij Opties ook Fotolocaties delen aan."
 			name="album"
 			type="url"
 			required
