@@ -1,9 +1,11 @@
 /** Reads the Timeline of Google Maps, a file the phone exports itself. */
 import { z } from 'zod';
-import { Position, Time, Vehicle } from '#lib/trip/trip.ts';
+import { localTime, Position, Time, Vehicle } from '#lib/trip/trip.ts';
+
+const MINUTE = 60 * 1000;
 
 /** You may be on your way before the first photo and after the last. */
-const AROUND_PHOTOS = 2 * 24 * 60 * 60 * 1000;
+const AROUND_PHOTOS = 2 * 24 * 60 * MINUTE;
 
 const VEHICLES: Record<string, Vehicle> = {
 	FLYING: 'plane',
@@ -39,7 +41,9 @@ const Timeline = z.object({
 	semanticSegments: z.array(
 		z.object({
 			startTime: Time,
+			startTimeTimezoneUtcOffsetMinutes: z.number().optional(),
 			endTime: Time,
+			endTimeTimezoneUtcOffsetMinutes: z.number().optional(),
 			visit: z
 				.object({ hierarchyLevel: z.number(), topCandidate: z.object({ placeLocation: Place }) })
 				.optional(),
@@ -58,11 +62,13 @@ export function readTimeline(text: string, firstPhoto: string, lastPhoto: string
 	const segments = Timeline.parse(JSON.parse(text)).semanticSegments.filter(
 		({ startTime, endTime }) => Date.parse(endTime) > from && Date.parse(startTime) < until
 	);
-	const points = segments
-		.flatMap(({ timelinePath }) => timelinePath)
-		.map(({ time, point }) => ({ time, position: point }));
+	const points = segments.flatMap(({ timelinePath }) => timelinePath);
 
-	return segments.flatMap(({ startTime, endTime, visit, activity }): Period[] => {
+	return segments.flatMap(({ visit, activity, ...segment }): Period[] => {
+		const { startTimeTimezoneUtcOffsetMinutes: offset } = segment;
+		const startTime = timeThere(segment.startTime, offset);
+		const endTime = timeThere(segment.endTime, segment.endTimeTimezoneUtcOffsetMinutes);
+
 		if (visit?.hierarchyLevel === 0) {
 			const position = visit.topCandidate.placeLocation.latLng;
 			return [
@@ -81,7 +87,9 @@ export function readTimeline(text: string, firstPhoto: string, lastPhoto: string
 					type: VEHICLES[activity.topCandidate.type] ?? 'walk',
 					path: [
 						{ time: startTime, position: activity.start.latLng },
-						...between(points, startTime, endTime),
+						...points
+							.filter(({ time }) => isBetween(time, startTime, endTime))
+							.map(({ time, point }) => ({ time: timeThere(time, offset), position: point })),
 						{ time: endTime, position: activity.end.latLng }
 					]
 				}
@@ -91,8 +99,11 @@ export function readTimeline(text: string, firstPhoto: string, lastPhoto: string
 	});
 }
 
-function between(sightings: Sighting[], from: string, until: string) {
-	return sightings.filter(
-		({ time }) => Date.parse(time) > Date.parse(from) && Date.parse(time) < Date.parse(until)
-	);
+/** Every time is written as the phone's own clock tells it once you are home again. */
+function timeThere(time: string, offset?: number) {
+	return offset === undefined ? time : localTime(Date.parse(time), offset * MINUTE);
+}
+
+function isBetween(time: string, from: string, until: string) {
+	return Date.parse(time) > Date.parse(from) && Date.parse(time) < Date.parse(until);
 }

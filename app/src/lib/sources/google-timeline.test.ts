@@ -46,6 +46,36 @@ test('reads the visits and the rides of the trip, with the points on the way', (
 	]);
 });
 
+test('tells how late it was there, not on the phone that is back home', () => {
+	const flight = {
+		startTime: at('08:00'),
+		startTimeTimezoneUtcOffsetMinutes: 60,
+		endTime: at('10:00'),
+		endTimeTimezoneUtcOffsetMinutes: -210,
+		activity: {
+			start: { latLng: '2.0°, 1.0°' },
+			end: { latLng: '4.0°, 3.0°' },
+			topCandidate: { type: 'FLYING' }
+		}
+	};
+	const onTheWay = {
+		startTime: at('08:00'),
+		endTime: at('10:00'),
+		timelinePath: [{ point: '3.0°, 2.0°', time: at('09:00') }]
+	};
+	const [{ path }] = readTimeline(
+		JSON.stringify({ semanticSegments: [flight, onTheWay] }),
+		at('08:30'),
+		at('12:00')
+	);
+
+	expect(path.map(({ time }) => time)).toEqual([
+		'2026-05-05T07:00:00+01:00',
+		'2026-05-05T08:00:00+01:00',
+		'2026-05-05T04:30:00-03:30'
+	]);
+});
+
 function at(time: string, day = 5) {
 	return `2026-05-0${day}T${time}:00.000+02:00`;
 }

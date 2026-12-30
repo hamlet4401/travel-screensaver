@@ -7,6 +7,7 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
 import { Album } from '#lib/trip/album.ts';
+import { localTime } from '#lib/trip/trip.ts';
 import { request } from './request.ts';
 
 const WEBSITE = 'Google Foto’s';
@@ -99,16 +100,4 @@ function dig(value: unknown, ...path: number[]) {
 		(inner, index) => (Array.isArray(inner) ? (inner[index] as unknown) : undefined),
 		value
 	);
-}
-
-function localTime(milliseconds: number, offset: number) {
-	const sign = offset < 0 ? '-' : '+';
-	const hours = Temporal.PlainTime.from('00:00')
-		.add({ milliseconds: Math.abs(offset) })
-		.toString({ smallestUnit: 'minute' });
-
-	return Temporal.Instant.fromEpochMilliseconds(milliseconds).toString({
-		timeZone: sign + hours,
-		smallestUnit: 'second'
-	});
 }

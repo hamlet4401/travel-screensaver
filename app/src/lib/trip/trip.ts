@@ -9,6 +9,14 @@ export const Time = z.iso
 	.datetime({ offset: true })
 	.overwrite((time) => time.replace('Z', '+00:00'));
 
+/** What the clocks said where they are this far ahead of UTC, both in milliseconds. */
+export function localTime(moment: number, offset: number) {
+	const [clock, ahead] = [moment + offset, Math.abs(offset)].map((time) =>
+		new Date(time).toISOString()
+	);
+	return `${clock.slice(0, 'yyyy-mm-ddThh:mm:ss'.length)}${offset < 0 ? '-' : '+'}${ahead.slice(11, 16)}`;
+}
+
 export const Vehicle = z.enum([
 	'plane',
 	'bus',
