@@ -44,8 +44,8 @@ jobs:
           timeout 60 sh -c 'until docker inspect --format "{{.State.Health.Status}}" app | grep -x healthy; do sleep 1; done'
       - name: Let a screen in, also over IPv6
         run: |
-          curl --fail http://127.0.0.1:8099/robots.txt
-          curl --fail http://[::1]:8099/robots.txt
+          curl --silent http://127.0.0.1:8099 | grep 'Er zijn nog geen reizen'
+          curl --silent http://[::1]:8099 | grep 'Er zijn nog geen reizen'
       - name: Let only Home Assistant manage the trips
         run: |
           manage_from() { docker run --rm --network hassio --ip "$1" app wget -q --spider http://172.30.33.1:8099/manage; }
