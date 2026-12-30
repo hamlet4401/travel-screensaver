@@ -72,7 +72,7 @@
 	<Form action="?/open" enctype="multipart/form-data" class="grid gap-4">
 		<Field
 			label="Of open een reisbestand"
-			hint="Zoals een reis die je op een ander toestel bewaarde."
+			hint="Bijvoorbeeld uit de map data/trips van de app op je computer."
 			name="file"
 			type="file"
 			accept=".json"
