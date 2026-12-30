@@ -49,6 +49,8 @@
 		<Button main>Maak de reis</Button>
 		<Button href={resolve('/manage')}>Annuleer</Button>
 	</div>
-	<progress aria-label="De reis wordt gemaakt" class="hidden w-full accent-sign in-aria-busy:block"
+	<progress
+		aria-label="De reis wordt gemaakt"
+		class="hidden w-full accent-sign in-[form[aria-busy=true]]:block"
 	></progress>
 </Form>
