@@ -9,7 +9,7 @@ import { request } from './request.ts';
 const WEBSITE = 'Google My Maps';
 
 /** In kilometres. The same name further away is another one, as with a chain. */
-const SAME_SPOT = 0.005;
+const SAME_PIN = 0.005;
 const SAME_NAME = 1;
 
 /** A pin is on the route when its layer also has a line, as Google draws for directions. */
@@ -25,7 +25,7 @@ const Placemark = z.object({
 const Kml = z.object({
 	kml: z.object({
 		Document: z.object({
-			Folder: z.array(z.object({ Placemark: z.array(Placemark).default([]) }))
+			Folder: z.array(z.object({ Placemark: z.array(Placemark).default([]) })).default([])
 		})
 	})
 });
@@ -68,7 +68,7 @@ export function toPins(kml: string) {
 }
 
 function isSamePlace(one: Pin, other: Pin) {
-	const reach = one.name === other.name ? SAME_NAME : SAME_SPOT;
+	const reach = one.name === other.name ? SAME_NAME : SAME_PIN;
 	return distance(one.position, other.position) < reach;
 }
 
