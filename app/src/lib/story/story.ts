@@ -23,8 +23,9 @@ const SHORTEST_RIDE = 15;
 const HOUR = 60 * 60 * 1000;
 const DAY_STARTS = { hours: 5 };
 
-/** A step with until when it lasts, where it leads and what was photographed. */
-type Step = Trip['steps'][number] & { until: string; place?: string; shots: Shot[] };
+/** A step with its length, until when it lasts, where it leads and what was photographed. */
+type Step = Stretch & { shots: Shot[] };
+type Stretch = Trip['steps'][number] & { whole: number; until: string; place?: string };
 
 /** A photo or video with where it was taken, which is a guess when Google does not know. */
 type Shot = Media & Whereabouts;
@@ -62,15 +63,19 @@ function connect(scenes: Scene[]): Scene[] {
 
 function toSteps(trip: Trip, media: Media[]): Step[] {
 	return trip.steps.map((step, index) => {
-		const until = endOf(trip, index);
-		const taken = takenBetween(media, step.from, until);
+		const route = routeOf(trip, index);
+		const stretch = {
+			...step,
+			route,
+			whole: kilometres(route),
+			until: endOf(trip, index),
+			place: trip.steps.slice(index).find((next) => next.type === 'stop')?.name
+		};
+		const taken = takenBetween(media, stretch.from, stretch.until);
 
 		return {
-			...step,
-			route: routeOf(trip, index),
-			until,
-			place: trip.steps.slice(index).find((next) => next.type === 'stop')?.name,
-			shots: taken.map((item) => ({ ...item, ...whereabouts(item, step, until, taken) }))
+			...stretch,
+			shots: taken.map((item) => ({ ...item, ...whereabouts(item, stretch, taken) }))
 		};
 	});
 }
@@ -126,10 +131,9 @@ function tellStep(step: Step, pace: Pace): Scene[] {
 
 /** How many kilometres of the route are behind you by then, on foot no further than you can walk. */
 function goneBy(step: Step, gone: number, [from, until]: [string, string], position?: Position) {
-	const total = kilometres(step.route);
-	if (step.type === 'ride') return total * passed(step.from, until, step.until);
+	if (step.type === 'ride') return step.whole * passed(step.from, until, step.until);
 
-	const furthest = Math.min(total, gone + WALKING_SPEED * hours(from, until));
+	const furthest = Math.min(step.whole, gone + WALKING_SPEED * hours(from, until));
 	if (!position || furthest - gone < SAME_SPOT) return furthest;
 
 	const ahead = lineSliceAlong(lineString(step.route), gone, furthest);
@@ -142,8 +146,6 @@ function toMove(
 	[from, until]: [string, string],
 	pace: Pace
 ): MoveScene {
-	const whole = kilometres(step.route);
-
 	return {
 		type: 'move',
 		by: step.type === 'ride' ? step.by : 'foot',
@@ -152,8 +154,8 @@ function toMove(
 		until: momentOf(until),
 		seconds: secondsFor(step, end - start, pace),
 		route: between(step, start, end),
-		whole,
-		left: whole - end
+		whole: step.whole,
+		left: step.whole - end
 	};
 }
 
@@ -173,31 +175,24 @@ function between(step: Step, start: number, end: number): Position[] {
 function secondsFor(step: Step, gone: number, pace: Pace) {
 	if (step.type === 'stop') return pace.walk;
 
-	const whole = step.by === 'plane' ? pace.flight : pace.ride;
-	return Math.max(SHORTEST_RIDE, (whole * gone) / (kilometres(step.route) || 1));
+	const seconds = step.by === 'plane' ? pace.flight : pace.ride;
+	return Math.max(SHORTEST_RIDE, (seconds * gone) / (step.whole || 1));
 }
 
 /** On the way it follows from the time, at a stop the photo itself or the one next to it knows. */
-function whereabouts(
-	{ taken, position }: Media,
-	step: Trip['steps'][number],
-	until: string,
-	others: Media[]
-): Whereabouts {
+function whereabouts({ taken, position }: Media, step: Stretch, others: Media[]): Whereabouts {
 	if (step.type === 'ride') {
-		const whole = kilometres(step.route);
-		const gone = whole * passed(step.from, taken, until);
+		const gone = step.whole * passed(step.from, taken, step.until);
 		const { geometry } = along(lineString(step.route), gone);
-		return { position: geometry.coordinates as Position, left: whole - gone };
+		return { position: geometry.coordinates as Position, left: step.whole - gone };
 	}
 
 	return { position: position ?? findClosest()?.position ?? step.position };
 
 	function findClosest() {
-		const [closest] = others
-			.filter((other) => other.position)
-			.toSorted((one, other) => apart(one) - apart(other));
-		return closest;
+		const located = others.filter((other) => other.position);
+		const closest = Math.min(...located.map(apart));
+		return located.find((other) => apart(other) === closest);
 	}
 
 	function apart(other: Media) {

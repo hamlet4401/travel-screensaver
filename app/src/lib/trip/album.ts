@@ -25,5 +25,8 @@ export function takenBetween<T extends Pick<Media, 'taken'>>(
 	until: string
 ) {
 	const [start, end] = [from, until].map(Date.parse);
-	return media.filter(({ taken }) => Date.parse(taken) >= start && Date.parse(taken) < end);
+	return media.filter(({ taken }) => {
+		const time = Date.parse(taken);
+		return time >= start && time < end;
+	});
 }
