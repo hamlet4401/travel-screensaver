@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { navigating } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 </script>
 
 <svelte:head>
-	<title>Onze reizen</title>
+	<title>{page.data.name ?? 'Onze reizen'}</title>
 </svelte:head>
 
 <main
