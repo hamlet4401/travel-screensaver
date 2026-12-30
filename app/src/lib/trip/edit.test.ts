@@ -81,6 +81,17 @@ test('the name of another place moves the stop there', async () => {
 	expect(steps[2]).toMatchObject(MARKET);
 });
 
+test('a stop that starts together with a ride stays as it is', async () => {
+	const steps = trip.steps.with(0, { type: 'stop', ...HARBOUR, from: at('10:00'), route: [] });
+
+	expect(tell(await changeVehicle({ ...trip, steps }, at('10:00'), 'ferry'))).toEqual([
+		'10:00 Harbour',
+		'10:00 ferry',
+		'11:00 Lighthouse',
+		'12:00 end'
+	]);
+});
+
 test('a ride on foot belongs to the stop it leads to', async () => {
 	expect(tell(await changeVehicle(trip, at('10:00'), 'foot'))).toEqual([
 		'09:00 Harbour',

@@ -9,7 +9,6 @@ import {
 	type Place,
 	type Position,
 	type Step,
-	type Stop,
 	type Trip,
 	type Vehicle
 } from './trip.ts';
@@ -24,7 +23,8 @@ export function addStop(trip: Trip, { name, position }: Place, from: string, unt
 	for (const [index, step] of trip.steps.entries()) {
 		const [starts, ends] = [step.from, endOf(trip, index)].map(Date.parse);
 		if (starts < start) before.push(ends > start ? cut(step, position)[0] : step);
-		if (ends > end) after.push(starts < end ? { ...cut(step, position)[1], from: until } : step);
+		if (starts >= end) after.push(step);
+		else if (ends > end) after.push({ ...cut(step, position)[1], from: until });
 	}
 
 	return connect({
@@ -34,20 +34,21 @@ export function addStop(trip: Trip, { name, position }: Place, from: string, unt
 	});
 }
 
-/** The step before lasts longer. After a ride it is the next stop that starts earlier. */
+/** The stop before or after it lasts longer. At the start or the end the trip gets shorter. */
 export function leaveOut(trip: Trip, from: string) {
-	const index = find(trip, from);
+	const { index } = find(trip, 'stop', from);
+	if (trip.steps.length === 1) error(400, 'Dit is de enige stap van de reis.');
+
 	const steps = trip.steps.toSpliced(index, 1);
-	const next = steps[index];
-	if (next?.type === 'stop' && steps[index - 1]?.type === 'ride') steps[index] = { ...next, from };
+	const [last, next] = [steps[index - 1], steps[index]];
+	if (last?.type === 'ride' && next?.type === 'stop') steps[index] = { ...next, from };
 
 	return connect({ ...trip, steps, until: next ? trip.until : from });
 }
 
 /** A place that is known moves only this stop there. A new name is for the place itself. */
 export function rename(trip: Trip, from: string, name: string) {
-	const index = find(trip, from);
-	const stop = trip.steps[index] as Stop;
+	const { index, step: stop } = find(trip, 'stop', from);
 	const known = placesOf(trip).find((place) => place.name === name);
 	if (known) return connect({ ...trip, steps: trip.steps.with(index, { ...stop, ...known }) });
 
@@ -64,13 +65,12 @@ export function rename(trip: Trip, from: string, name: string) {
 
 /** What you did on foot belongs to the stop it led to. */
 export async function changeVehicle(trip: Trip, from: string, by: Vehicle | 'foot') {
-	const index = find(trip, from);
-	const { route } = trip.steps[index];
+	const { index, step: ride } = find(trip, 'ride', from);
 
 	return connect({ ...trip, steps: trip.steps.with(index, await toStep()) });
 
 	async function toStep(): Promise<Step> {
-		if (by !== 'foot') return { type: 'ride', by, from, route: await rideRoute(by, route) };
+		if (by !== 'foot') return { ...ride, by, route: await rideRoute(by, ride.route) };
 
 		const stop = [index + 1, index - 1]
 			.map((at) => trip.steps[at])
@@ -78,15 +78,16 @@ export async function changeVehicle(trip: Trip, from: string, by: Vehicle | 'foo
 		if (!stop) error(400, 'Te voet kan alleen van of naar een plaats.');
 
 		const { name, position } = stop;
-		return { type: 'stop', name, position, from, route: await walkRoute(route) };
+		return { type: 'stop', name, position, from, route: await walkRoute(ride.route) };
 	}
 }
 
-function find({ steps }: Trip, from: string) {
-	const index = steps.findIndex((step) => step.from === from);
+/** A stop and a ride can start together, so the time alone does not say which one it is. */
+function find<T extends Step['type']>({ steps }: Trip, type: T, from: string) {
+	const index = steps.findIndex((step) => step.type === type && step.from === from);
 	if (index < 0) error(409, 'Deze stap is er niet meer. Laad de pagina opnieuw.');
 
-	return index;
+	return { index, step: steps[index] as Extract<Step, { type: T }> };
 }
 
 /** In two where its route comes closest to a place. A ride goes past the place itself. */
