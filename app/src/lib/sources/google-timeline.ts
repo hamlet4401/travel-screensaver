@@ -72,31 +72,21 @@ export function readTimeline(text: string, firstPhoto: string, lastPhoto: string
 		const startTime = timeThere(segment.startTime, offset);
 		const endTime = timeThere(segment.endTime, segment.endTimeTimezoneUtcOffsetMinutes);
 
+		const pathBetween = (start: Position, end: Position) => [
+			{ time: startTime, position: start },
+			...points
+				.filter(({ time }) => isBetween(time, startTime, endTime))
+				.map(({ time, point }) => ({ time: timeThere(time, offset), position: point })),
+			{ time: endTime, position: end }
+		];
+
 		if (visit?.hierarchyLevel === 0) {
-			const position = visit.topCandidate.placeLocation.latLng;
-			return [
-				{
-					type: 'visit',
-					path: [
-						{ time: startTime, position },
-						{ time: endTime, position }
-					]
-				}
-			];
+			const { latLng } = visit.topCandidate.placeLocation;
+			return [{ type: 'visit', path: pathBetween(latLng, latLng) }];
 		}
 		if (activity) {
-			return [
-				{
-					type: VEHICLES[activity.topCandidate.type] ?? 'walk',
-					path: [
-						{ time: startTime, position: activity.start.latLng },
-						...points
-							.filter(({ time }) => isBetween(time, startTime, endTime))
-							.map(({ time, point }) => ({ time: timeThere(time, offset), position: point })),
-						{ time: endTime, position: activity.end.latLng }
-					]
-				}
-			];
+			const type = VEHICLES[activity.topCandidate.type] ?? 'walk';
+			return [{ type, path: pathBetween(activity.start.latLng, activity.end.latLng) }];
 		}
 		return [];
 	});

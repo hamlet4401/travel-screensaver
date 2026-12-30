@@ -32,6 +32,7 @@ test('reads the visits and the rides of the trip, with the points on the way', (
 			type: 'visit',
 			path: [
 				{ time: at('08:00'), position: [1, 2] },
+				{ time: at('08:30'), position: [1, 2] },
 				{ time: at('09:00'), position: [1, 2] }
 			]
 		},

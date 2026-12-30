@@ -9,35 +9,77 @@ import type { Position, Vehicle } from './trip.ts';
 const AT_PIN = 0.075;
 const AROUND_PIN = 1;
 
+/** When nothing shows that you were still there, you went back to where the visit is. */
+const GONE = 15 * 60 * 1000;
+
 /** A ride, being around a pin, or neither. */
 export type Stretch = { by?: Vehicle; pin?: Pin; path: Sighting[] };
 
 export function locate({ type, path }: Period, pins: Pin[], media: Media[]): Stretch[] {
-	const onRoute = pins.filter((pin) => pin.onRoute);
-
-	if (type === 'visit') {
-		const [{ position }] = path;
-		return [
-			{ pin: nearest(position, pins, AT_PIN) ?? nearest(position, onRoute, AROUND_PIN), path }
-		];
-	}
-	if (type !== 'walk') return [{ by: type, path }];
+	if (type !== 'visit' && type !== 'walk') return [{ by: type, path }];
 
 	const photos = takenBetween(media, path[0].time, path[path.length - 1].time).flatMap(
 		({ taken, position }) => (position ? [{ time: taken, position }] : [])
 	);
-
-	return [...path, ...photos]
-		.toSorted((one, other) => Date.parse(one.time) - Date.parse(other.time))
-		.map((sighting) => ({
-			pin: nearest(sighting.position, onRoute, AROUND_PIN),
-			path: [sighting]
-		}));
+	return type === 'visit' ? locateVisit(path, photos, pins) : locateWalk(path, photos, pins);
 }
 
-function nearest(position: Position, pins: Pin[], reach: number) {
-	const far = (pin: Pin) => distance(pin.position, position);
-	const [pin] = pins.toSorted((one, other) => far(one) - far(other));
+function locateWalk(path: Sighting[], photos: Sighting[], pins: Pin[]): Stretch[] {
+	return inOrder([...path, ...photos]).map((sighting) => ({
+		pin: nearest(sighting.position, pins.filter(isOnRoute), AROUND_PIN),
+		path: [sighting]
+	}));
+}
 
-	return pin && far(pin) < reach ? pin : undefined;
+/** A visit has one place, but a photo or a point of the Timeline can show that you were at another pin. */
+function locateVisit(path: Sighting[], photos: Sighting[], pins: Pin[]): Stretch[] {
+	const [{ position: center }] = path;
+	const pin = nearest(center, pins, AT_PIN) ?? nearest(center, pins.filter(isOnRoute), AROUND_PIN);
+	const visited: Spot = { pin, position: center };
+	const others = pins.filter((other) => other !== pin);
+	const spots = [visited, ...others.map((other) => ({ pin: other, position: other.position }))];
+
+	/** The phone is wrong when it was at none of them. */
+	const points = path.filter(({ position }) => nearest(position, spots, AT_PIN));
+
+	let last = visited;
+	const seen = inOrder([...points, ...photos]).map(({ time, position }) => {
+		const closest = nearest(position, spots, AT_PIN) ?? visited;
+		const [far, close] = [last, closest].map((spot) => distance(spot.position, position));
+		if (far > Math.min(AT_PIN, 2 * close)) last = closest;
+		return { time, position, spot: last };
+	});
+
+	return seen.flatMap(({ time, position, spot }, index): Stretch[] => {
+		const isThere = distance(spot.position, position) < AT_PIN;
+		const at = isThere ? spot.position : position;
+		const stretch = { pin: spot.pin, path: [{ time, position: at }] };
+		const next = seen[index + 1];
+		const isGone = next && next.spot !== spot && Date.parse(next.time) - Date.parse(time) > GONE;
+		const back = { pin, path: [{ time: justAfter(time), position: at }] };
+		return isGone ? [stretch, back] : [stretch];
+	});
+}
+
+type Spot = { pin?: Pin; position: Position };
+
+function nearest<T extends { position: Position }>(position: Position, spots: T[], reach: number) {
+	const far = (spot: T) => distance(spot.position, position);
+	const [spot] = spots.toSorted((one, other) => far(one) - far(other));
+
+	return spot && far(spot) < reach ? spot : undefined;
+}
+
+function isOnRoute({ onRoute }: Pin) {
+	return onRoute;
+}
+
+function inOrder(sightings: Sighting[]) {
+	return sightings.toSorted((one, other) => Date.parse(one.time) - Date.parse(other.time));
+}
+
+/** On the clock it is written in. */
+function justAfter(time: string) {
+	const timeZone = time.slice(-'+00:00'.length);
+	return Temporal.Instant.from(time).add({ seconds: 1 }).toString({ timeZone });
 }

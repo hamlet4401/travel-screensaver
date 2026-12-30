@@ -2,15 +2,18 @@ import { expect, test } from 'vitest';
 import type { Period } from '#lib/sources/google-timeline.ts';
 import type { Media } from './album.ts';
 import { findStretches } from './import.ts';
-import type { Position } from './trip.ts';
+import { localTime, type Position } from './trip.ts';
 
 const HOME: Position = [9, 9];
 const HARBOUR: Position = [0, 0];
+/** At 55 metres from the harbour. */
+const CAFE: Position = [0.0005, 0];
 const MARKET: Position = [0.05, 0];
 const LIGHTHOUSE: Position = [0.1, 0];
 
 const pins = [
 	{ name: 'Harbour', position: HARBOUR, onRoute: true },
+	{ name: 'Cafe', position: CAFE, onRoute: false },
 	{ name: 'Market', position: MARKET, onRoute: true },
 	{ name: 'Lighthouse', position: LIGHTHOUSE, onRoute: true }
 ];
@@ -41,6 +44,32 @@ test('walking past a place is no stop, unless there is a photo of it', () => {
 	]);
 });
 
+test('during a visit you can be elsewhere, until you are not seen there for a while', () => {
+	const visit: Period = {
+		type: 'visit',
+		path: [
+			{ time: at('10:00'), position: HARBOUR },
+			{ time: at('13:00'), position: HARBOUR }
+		]
+	};
+	const photos = [photo('10:30', CAFE), photo('10:40', CAFE)];
+	const stretches = findStretches([visit], pins, photos);
+
+	expect(stretches.map(({ pin, path }) => [pin?.name, path[0].time])).toEqual([
+		['Harbour', '2026-05-01T10:00:00+00:00'],
+		['Cafe', '2026-05-01T10:30:00+00:00'],
+		['Harbour', '2026-05-01T10:40:01+00:00']
+	]);
+});
+
+test('you stay where you are, as long as another place is not much closer', () => {
+	const between: Position = [0.0003, 0];
+
+	expect(
+		namesOf([go('visit', '10:00', HARBOUR, ...Array<Position>(5).fill(between), HARBOUR)])
+	).toEqual(['Harbour']);
+});
+
 function namesOf(timeline: Period[], ...media: Media[]) {
 	return findStretches(timeline, pins, media).flatMap(({ by, pin }) => by ?? pin?.name ?? []);
 }
@@ -48,7 +77,7 @@ function namesOf(timeline: Period[], ...media: Media[]) {
 /** Five minutes from one position to the next. */
 function go(type: Period['type'], start: string, ...positions: Position[]): Period {
 	const path = positions.map((position, index) => ({
-		time: new Date(Date.parse(at(start)) + index * 5 * 60 * 1000).toISOString(),
+		time: localTime(Date.parse(at(start)) + index * 5 * 60 * 1000, 0),
 		position
 	}));
 	return { type, path };
@@ -60,5 +89,5 @@ function photo(time: string, position: Position): Media {
 }
 
 function at(time: string) {
-	return `2026-05-01T${time}:00Z`;
+	return `2026-05-01T${time}:00+00:00`;
 }
