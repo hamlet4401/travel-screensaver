@@ -26,7 +26,7 @@
 	<!-- The more places, the smaller their letters, so that all of them fit. -->
 	<div
 		class="flex flex-col gap-[0.2em]"
-		style:font-size="min(1.25rem, {30 / scene.places.length}vh)"
+		style:font-size="min(1.25rem, {324 / scene.places.length}px)"
 	>
 		{#each scene.places as { name, position }, index (position)}
 			<div class={['transition-opacity duration-500', { 'opacity-0': index >= shown }]}>

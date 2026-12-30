@@ -8,7 +8,7 @@
 </script>
 
 <div
-	class="absolute inset-y-0 left-0 z-1 flex max-w-1/2 flex-col items-start justify-center gap-1 p-[5vmin]"
+	class="absolute inset-y-0 left-0 z-1 flex max-w-1/2 flex-col items-start justify-center gap-1 p-[54px]"
 	transition:takeTurns|global
 >
 	{@render children()}

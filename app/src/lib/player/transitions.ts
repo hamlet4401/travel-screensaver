@@ -9,15 +9,16 @@ export const takeTurns: (node: Element) => TransitionConfig = () => ({
 	css: (part) => `opacity: ${2 * part - 1}`
 });
 
-/** Opens like a round window from a point on the screen, and closes there again. */
-export function open(node: Element, { x, y }: { x: number; y: number }): TransitionConfig {
-	const { left, top, right, bottom } = node.getBoundingClientRect();
-	const radius = Math.hypot(Math.max(x - left, right - x), Math.max(y - top, bottom - y));
+/** Opens like a round window from a point on the stage, and closes there again. */
+export function open(node: HTMLElement, point: { x: number; y: number }): TransitionConfig {
+	const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = node;
+	const [x, y] = [point.x - offsetLeft, point.y - offsetTop];
+	const radius = Math.hypot(Math.max(x, offsetWidth - x), Math.max(y, offsetHeight - y));
 
 	return {
 		duration: 2 * FADE,
 		easing: cubicInOut,
-		css: (part) => `clip-path: circle(${part * radius}px at ${x - left}px ${y - top}px)`
+		css: (part) => `clip-path: circle(${part * radius}px at ${x}px ${y}px)`
 	};
 }
 

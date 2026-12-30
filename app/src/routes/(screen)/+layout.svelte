@@ -7,8 +7,8 @@
 {@render children()}
 
 <style>
-	/* Grows with the screen, so that it can be read from the couch. */
+	/* For the stage of the player, which is fitted to the screen as a whole. */
 	:global(:root) {
-		font-size: 2.2vmin;
+		font-size: 24px;
 	}
 </style>

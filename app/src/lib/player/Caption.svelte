@@ -8,7 +8,7 @@
 	let { place, moment, left, format }: Props = $props();
 </script>
 
-<div class="absolute bottom-0 left-0 z-1 flex max-w-1/2 flex-col gap-1 p-[5vmin]">
+<div class="absolute bottom-0 left-0 z-1 flex max-w-1/2 flex-col gap-1 p-[54px]">
 	{#if place}
 		<div class="text-3xl"><Sign pointing={left !== undefined}>{place}</Sign></div>
 	{/if}

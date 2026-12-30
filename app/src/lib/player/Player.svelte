@@ -20,6 +20,13 @@
 	};
 	let { scenes, locale, start, onplay, onend }: Props = $props();
 
+	/** The shorter side of the stage, in pixels. Everything is made for it, and then fitted to the screen. */
+	const STAGE = 1080;
+	let innerWidth = $state(0);
+	let innerHeight = $state(0);
+	let devicePixelRatio = $state(1);
+	const scale = $derived(Math.min(innerWidth, innerHeight) / STAGE);
+
 	let map = $state.raw<Map>();
 	let index = $derived(start);
 	/** The scene on the map. Behind photos that is already the one where the story goes on. */
@@ -82,30 +89,38 @@
 	}
 </script>
 
-<svelte:window onkeydown={skip} />
+<svelte:window bind:innerWidth bind:innerHeight bind:devicePixelRatio onkeydown={skip} />
 <svelte:document onvisibilitychange={stayAwake} />
 
-<div class="relative h-dvh cursor-none overflow-hidden bg-black">
-	<TripMap
-		bind:map
-		{scenes}
-		index={onMap}
-		{part}
-		{locale}
-		{format}
-		onready={() => void play(index)}
-	/>
-	<!-- In an each block, a scene that fades out keeps its own photos. -->
-	{#each scenes.slice(index, index + 1) as scene (scene)}
-		{#if scene.type === 'media'}
-			<Photos
-				{scene}
-				{map}
-				{shared}
-				{format}
-				back={index % 2 === 1}
-				onopen={() => (onMap = findOnMap(index))}
-			/>
-		{/if}
-	{/each}
+<div class="h-dvh cursor-none overflow-hidden bg-black">
+	<div
+		class="relative origin-top-left"
+		style:width="{innerWidth / scale}px"
+		style:height="{innerHeight / scale}px"
+		style:scale
+	>
+		<TripMap
+			bind:map
+			{scenes}
+			index={onMap}
+			{part}
+			{locale}
+			{format}
+			pixelRatio={devicePixelRatio * scale}
+			onready={() => void play(index)}
+		/>
+		<!-- In an each block, a scene that fades out keeps its own photos. -->
+		{#each scenes.slice(index, index + 1) as scene (scene)}
+			{#if scene.type === 'media'}
+				<Photos
+					{scene}
+					{map}
+					{shared}
+					{format}
+					back={index % 2 === 1}
+					onopen={() => (onMap = findOnMap(index))}
+				/>
+			{/if}
+		{/each}
+	</div>
 </div>

@@ -31,11 +31,22 @@
 		part: number;
 		locale: string;
 		format: Format;
+		/** How many pixels of the screen go in one of the stage. */
+		pixelRatio: number;
 		/** There as soon as the map can be used. */
 		map: Map | undefined;
 		onready: () => void;
 	};
-	let { scenes, index, part, locale, format, map = $bindable(), onready }: Props = $props();
+	let {
+		scenes,
+		index,
+		part,
+		locale,
+		format,
+		pixelRatio,
+		map = $bindable(),
+		onready
+	}: Props = $props();
 
 	/** What MapLibre tells when something of a source does not come. */
 	type SourceError = ErrorEvent & { sourceId?: string; tile?: unknown };
@@ -73,6 +84,7 @@
 <MapLibre
 	class="isolate h-full font-sans text-base"
 	style={createStyle(locale)}
+	{pixelRatio}
 	globalState={{ em }}
 	interactive={false}
 	attributionControl={{ compact: false }}

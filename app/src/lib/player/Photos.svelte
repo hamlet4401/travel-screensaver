@@ -22,23 +22,20 @@
 
 	const share = $derived(shareOf(scene));
 
-	function appear(node: Element) {
-		return shared < share ? open(node, spot()) : fade(node, { duration: FADE });
+	function appear(node: HTMLElement) {
+		return shared < share ? open(node, spot(node)) : fade(node, { duration: FADE });
 	}
 
-	function disappear(node: Element) {
-		return shared < share ? open(node, spot()) : stay();
+	function disappear(node: HTMLElement) {
+		return shared < share ? open(node, spot(node)) : stay();
 	}
 
-	/** Where the photo was taken, on the screen. */
-	function spot() {
-		const { innerWidth, innerHeight } = window;
-		const { x, y } = map?.project(scene.position) ?? { x: innerWidth / 2, y: innerHeight / 2 };
+	/** Where the photo was taken, on the stage. */
+	function spot({ parentElement }: HTMLElement) {
+		const { clientWidth: width, clientHeight: height } = parentElement!;
+		const { x, y } = map?.project(scene.position) ?? { x: width / 2, y: height / 2 };
 
-		return {
-			x: Math.min(Math.max(x, 0), innerWidth),
-			y: Math.min(Math.max(y, 0), innerHeight)
-		};
+		return { x: Math.min(Math.max(x, 0), width), y: Math.min(Math.max(y, 0), height) };
 	}
 </script>
 
