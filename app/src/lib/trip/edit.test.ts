@@ -51,6 +51,12 @@ test('you walk to a new stop and back', async () => {
 	]);
 });
 
+test('you walk back to the ride after it', async () => {
+	const { steps } = await addStop(trip, MARKET, at('09:30'), at('10:00'));
+
+	expect(steps[2]).toMatchObject({ by: 'bus', way: [MARKET.position, HARBOUR.position] });
+});
+
 test('without that stop the trip is as before', async () => {
 	const added = await addStop(trip, MARKET, at('09:20'), at('09:40'));
 

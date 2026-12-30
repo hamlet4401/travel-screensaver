@@ -1,6 +1,7 @@
 /** Corrects a trip by hand. Each function gives the corrected trip back. */
 import { error } from '@sveltejs/kit';
-import { distance, lineString, nearestPointOnLine } from '@turf/turf';
+import { lineString, nearestPointOnLine } from '@turf/turf';
+import { connect } from './connect.ts';
 import { rideRoute, walkRoute } from './route.ts';
 import {
 	endOf,
@@ -12,9 +13,6 @@ import {
 	type Trip,
 	type Vehicle
 } from './trip.ts';
-
-/** In kilometres. */
-const SAME_SPOT = 0.1;
 
 /** Takes the place of what happened then. A step that lasts longer is cut in two. */
 export function addStop(trip: Trip, { name, position }: Place, from: string, until: string) {
@@ -104,39 +102,4 @@ function cut(step: Step, position: Position): [Step, Step] {
 		{ ...step, route: [...route.slice(0, next), point] },
 		{ ...step, route: [point, ...route.slice(next)] }
 	];
-}
-
-/** Joins two parts of the same stop, and walks to a stop when the step before ended elsewhere. */
-async function connect(trip: Trip): Promise<Trip> {
-	const steps: Step[] = [];
-	for (const step of trip.steps) {
-		if (step.type === 'ride') {
-			steps.push(step);
-			continue;
-		}
-
-		const last = steps.at(-1);
-		const way = last && (await walkTo(step, last));
-		if (last?.type === 'stop' && last.name === step.name) {
-			const route = [...last.route, ...(way ?? []), ...step.route];
-			steps.splice(-1, 1, { ...last, route });
-		} else {
-			steps.push({ ...step, way });
-		}
-	}
-	return { ...trip, steps };
-}
-
-async function walkTo({ way, route, position }: Stop, last: Step) {
-	const path = last.type === 'stop' ? [last.position, ...last.route] : last.route;
-	const start = path[path.length - 1];
-	const end = route[0] ?? position;
-	if (isAt(start, end, SAME_SPOT)) return;
-
-	const isKnown = way && isAt(way[0], start) && isAt(way[way.length - 1], end);
-	return isKnown ? way : [start, ...(await walkRoute([start, end])), end];
-}
-
-function isAt(one: Position, other: Position, reach = 0) {
-	return distance(one, other) <= reach;
 }

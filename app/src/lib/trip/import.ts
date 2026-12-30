@@ -4,6 +4,7 @@ import { distance } from '@turf/turf';
 import type { Pin } from '#lib/sources/google-my-maps.ts';
 import type { Period, Sighting } from '#lib/sources/google-timeline.ts';
 import { takenBetween, type Album, type Media } from './album.ts';
+import { connect } from './connect.ts';
 import { rideRoute, walkRoute } from './route.ts';
 import type { Position, Step, Trip, Vehicle } from './trip.ts';
 
@@ -26,14 +27,14 @@ export async function importTrip(
 		error(400, 'Op de dagen van dit album kwam je volgens de tijdlijn nergens op deze kaart.');
 	}
 
-	return {
+	return connect({
 		name: nameOf(title),
 		album,
 		map,
 		places: pins.map(({ name, position }) => ({ name, position })),
 		steps: await toSteps(stretches),
 		until: stretches[stretches.length - 1].path.at(-1)!.time
-	};
+	});
 }
 
 /** The title of an album without the dates in front of it, such as `2026-01-01_2026-01-07_`. */

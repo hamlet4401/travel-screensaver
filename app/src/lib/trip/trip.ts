@@ -25,12 +25,14 @@ export type Vehicle = z.infer<typeof Vehicle>;
 export const Place = z.object({ name: z.string().min(1), position: Position });
 export type Place = z.infer<typeof Place>;
 
+/** How you walked there, when the step before ended somewhere else. */
+const Way = z.array(Position).optional();
+
 /** Being somewhere. */
 const Stop = Place.extend({
 	type: z.literal('stop'),
 	from: Time,
-	/** How you walked there, when the step before ended somewhere else. */
-	way: z.array(Position).optional(),
+	way: Way,
 	/** Where you walked while you were there. */
 	route: z.array(Position)
 });
@@ -41,8 +43,10 @@ const Ride = z.object({
 	type: z.literal('ride'),
 	by: Vehicle,
 	from: Time,
+	way: Way,
 	route: z.array(Position).min(2)
 });
+export type Ride = z.infer<typeof Ride>;
 
 const Step = z.discriminatedUnion('type', [Stop, Ride]);
 export type Step = z.infer<typeof Step>;

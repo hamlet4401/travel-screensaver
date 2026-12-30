@@ -64,16 +64,24 @@ function toSteps(trip: Trip, media: Media[]): Step[] {
 	return trip.steps.map((step, index) => {
 		const until = endOf(trip, index);
 		const taken = takenBetween(media, step.from, until);
-		const way = step.type === 'stop' && step.way ? step.way : [];
 
 		return {
 			...step,
-			route: [...way, ...step.route],
+			route: routeOf(trip, index),
 			until,
 			place: trip.steps.slice(index).find((next) => next.type === 'stop')?.name,
 			shots: taken.map((item) => ({ ...item, ...whereabouts(item, step, until, taken) }))
 		};
 	});
+}
+
+/** On foot you also walk to the stop, and from there to the ride after it. */
+function routeOf({ steps }: Trip, index: number): Position[] {
+	const [step, next] = [steps[index], steps[index + 1]];
+	if (step.type === 'ride') return step.route;
+
+	const onward = next?.type === 'ride' ? next.way : undefined;
+	return [...(step.way ?? []), ...step.route, ...(onward ?? [])];
 }
 
 function tellDay(steps: Step[], pace: Pace): Scene[] {
