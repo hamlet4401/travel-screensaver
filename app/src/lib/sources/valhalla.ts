@@ -14,6 +14,9 @@ const PRECISION = 6;
 /** A GPS error sends the path this much further than the straight way, in times and in kilometres. */
 const DETOUR = { times: 2.5, extra: 0.3 };
 
+/** In kilometres. A match skips the first and the last points when they are too far from a road. */
+const LOOSE_END = 1;
+
 type Travel = 'pedestrian' | 'bus' | 'auto' | 'bicycle' | 'motorcycle';
 
 const Answer = z.object({
@@ -24,18 +27,26 @@ const Answer = z.object({
 /** Without a road that fits, the path itself comes back. */
 export async function followRoads(path: Position[], costing: Travel): Promise<Position[]> {
 	const points = withoutDetours(path);
-	const locations = points.map(([lon, lat]) => ({ lon, lat, type: 'via' }));
+	const [start, end] = [points[0], points[points.length - 1]];
 
 	const matched = await ask('trace_route', {
-		shape: locations,
+		shape: points.map(([lon, lat]) => ({ lon, lat, type: 'via' })),
 		costing,
 		shape_match: 'map_snap',
 		trace_options: { search_radius: 100, gps_accuracy: 50, breakage_distance: 10000 }
 	});
-	if (matched) return matched;
+	if (!matched) return (await route(start, end)) ?? points;
 
-	const ends = [points[0], points[points.length - 1]].map(([lon, lat]) => ({ lon, lat }));
-	return (await ask('route', { locations: ends, costing })) ?? points;
+	const [first, last] = [matched[0], matched[matched.length - 1]];
+	return [...(await looseEnd(start, first)), ...matched, ...(await looseEnd(last, end))];
+
+	async function looseEnd(from: Position, to: Position) {
+		return distance(from, to) > LOOSE_END ? ((await route(from, to)) ?? []) : [];
+	}
+
+	function route(...ends: Position[]) {
+		return ask('route', { locations: ends.map(([lon, lat]) => ({ lon, lat })), costing });
+	}
 }
 
 async function ask(question: string, body: object) {
