@@ -55,7 +55,9 @@ export async function readSettings() {
 }
 
 export function changeSettings(change: (settings: Settings) => Settings) {
-	return inTurn(SETTINGS, async () => saveJson(SETTINGS, change(await readSettings())));
+	return inTurn(SETTINGS, async () =>
+		saveJson(SETTINGS, Settings.parse(change(await readSettings())))
+	);
 }
 
 export async function readJson(path: string): Promise<unknown> {
