@@ -74,7 +74,8 @@ function locateVisit(path: Sighting[], photos: Sighting[], pins: Pin[]): Stretch
 		const stretch = { pin: spot.pin, path: [{ time, position: at }] };
 		const next = seen[index + 1];
 		const isGone = next && next.spot !== spot && Date.parse(next.time) - Date.parse(time) > GONE;
-		const back = { pin, path: [{ time: addSeconds(time, 1), position: at }] };
+		// A guessed ride back starts one second before it.
+		const back = { pin, path: [{ time: addSeconds(time, 2), position: at }] };
 		return isGone ? [stretch, back] : [stretch];
 	});
 }

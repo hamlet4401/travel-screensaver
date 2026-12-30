@@ -1,13 +1,18 @@
 import { describe, expect, test, vi } from 'vitest';
 import { addStop, changeVehicle, leaveOut, rename } from './edit.ts';
-import type { Place, Trip } from './trip.ts';
+import type { Place, Position, Trip } from './trip.ts';
 
-/** Every walk is a straight line. */
-vi.mock('#lib/sources/valhalla.ts', () => ({ followRoads: () => [] }));
+/** Every walk is a straight line, and no road goes further than where it starts. */
+vi.mock('#lib/sources/valhalla.ts', () => ({
+	followRoads: (path: Position[], costing: string) =>
+		costing === 'pedestrian' ? [] : path.slice(0, 1)
+}));
 
 const HARBOUR: Place = { name: 'Harbour', position: [0, 0] };
-const MARKET: Place = { name: 'Market', position: [0.3, 0.01] };
-const LIGHTHOUSE: Place = { name: 'Lighthouse', position: [0.5, 0] };
+const MARKET: Place = { name: 'Market', position: [0.009, 0.001] };
+const LIGHTHOUSE: Place = { name: 'Lighthouse', position: [0.015, 0] };
+/** The others are close enough to walk. */
+const AIRPORT: Place = { name: 'Airport', position: [9, 0] };
 
 const trip: Trip = {
 	name: 'Atlantis',
@@ -57,13 +62,44 @@ test('you walk back to the ride after it', async () => {
 	expect(steps[2]).toMatchObject({ by: 'bus', way: [MARKET.position, HARBOUR.position] });
 });
 
+test('a ride takes you to a new stop that is too far to walk', async () => {
+	const { steps } = await addStop(trip, AIRPORT, at('09:20'), at('09:40'));
+
+	expect(steps.slice(1, 4)).toMatchObject([
+		{ by: 'plane', from: '2026-05-01T09:19:59+02:00' },
+		AIRPORT,
+		{ by: 'plane', from: '2026-05-01T09:39:59+02:00' }
+	]);
+});
+
+test('the ride from a stop before the trip starts when you left', async () => {
+	expect(tell(await addStop(trip, AIRPORT, at('06:00'), at('07:00')))).toEqual([
+		'06:00 Airport',
+		'07:00 plane',
+		...tell(trip)
+	]);
+});
+
 test.each([
-	['another stop', '09:20', '09:40'],
-	['a ride', '10:20', '10:40']
-])('a stop added during %s can be left out again', async (_, from, until) => {
-	const added = await addStop(trip, MARKET, at(from), at(until));
+	['during another stop', MARKET, '09:20', '09:40'],
+	['during a ride', MARKET, '10:20', '10:40'],
+	['far away', AIRPORT, '09:20', '09:40']
+])('a stop added %s can be left out again', async (_, place, from, until) => {
+	const added = await addStop(trip, place, at(from), at(until));
 
 	expect(await leaveOut(added, at(from))).toEqual(trip);
+});
+
+test('a stop far away starts when it did, also without the stop before it', async () => {
+	const added = await addStop(trip, AIRPORT, at('12:30'), at('13:00'));
+
+	expect(tell(await leaveOut(added, at('11:00')))).toEqual([
+		'09:00 Harbour',
+		'10:00 bus',
+		'12:00 plane',
+		'12:30 Airport',
+		'13:00 end'
+	]);
 });
 
 test('a ride does not last longer when the stop after it is left out', async () => {
@@ -108,6 +144,16 @@ describe('a stop that starts together with a ride', () => {
 			'10:00 Lighthouse',
 			'12:00 end'
 		]);
+	});
+});
+
+test('the vehicle of a guess is yours to choose, also where no road goes', async () => {
+	const { steps } = await addStop(trip, AIRPORT, at('12:30'), at('13:00'));
+	const changed = await changeVehicle({ ...trip, steps }, at('12:00'), 'car');
+
+	expect(changed.steps[3]).toMatchObject({
+		by: 'car',
+		route: [LIGHTHOUSE.position, AIRPORT.position]
 	});
 });
 

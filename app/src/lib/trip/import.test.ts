@@ -1,15 +1,18 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { Period } from '#lib/sources/google-timeline.ts';
 import type { Media } from './album.ts';
-import { findStretches } from './import.ts';
+import { findStretches, importTrip } from './import.ts';
 import { localTime, type Position } from './trip.ts';
+
+/** The roads go exactly the way you went. */
+vi.mock('#lib/sources/valhalla.ts', () => ({ followRoads: (path: Position[]) => path }));
 
 const HOME: Position = [9, 9];
 const HARBOUR: Position = [0, 0];
 /** At 55 metres from the harbour. */
 const CAFE: Position = [0.0005, 0];
-const MARKET: Position = [0.05, 0];
-const LIGHTHOUSE: Position = [0.1, 0];
+const MARKET: Position = [0.01, 0];
+const LIGHTHOUSE: Position = [0.02, 0];
 
 const pins = [
 	{ name: 'Harbour', position: HARBOUR, onRoute: true },
@@ -44,6 +47,18 @@ test('walking past a place is no stop, unless there is a photo of it', () => {
 	]);
 });
 
+test('a point far off the way is a mistake of the phone', () => {
+	expect(namesOf([go('walk', '10:00', HARBOUR, HOME, HOME, HARBOUR)])).toEqual(['Harbour']);
+});
+
+test('you stay where you were seen, also when the place itself is further on', async () => {
+	const beach: Position = [0.003, 0];
+
+	expect(await stepsOf(go('visit', '10:00', beach, beach))).toMatchObject([
+		{ name: 'Harbour', route: [beach] }
+	]);
+});
+
 test('during a visit you can be elsewhere, until you are not seen there for a while', () => {
 	const visit: Period = {
 		type: 'visit',
@@ -58,7 +73,7 @@ test('during a visit you can be elsewhere, until you are not seen there for a wh
 	expect(stretches.map(({ pin, path }) => [pin?.name, path[0].time])).toEqual([
 		['Harbour', '2026-05-01T10:00:00+00:00'],
 		['Cafe', '2026-05-01T10:30:00+00:00'],
-		['Harbour', '2026-05-01T10:40:01+00:00']
+		['Harbour', '2026-05-01T10:40:02+00:00']
 	]);
 });
 
@@ -72,6 +87,15 @@ test('you stay where you are, as long as another place is not much closer', () =
 
 function namesOf(timeline: Period[], ...media: Media[]) {
 	return findStretches(timeline, pins, media).flatMap(({ by, pin }) => by ?? pin?.name ?? []);
+}
+
+async function stepsOf(...timeline: Period[]) {
+	const links = { album: 'https://photos.example/album', map: 'https://maps.example/map' };
+	const { steps } = await importTrip(
+		{ title: 'Atlantis', media: [] },
+		{ ...links, pins, timeline }
+	);
+	return steps;
 }
 
 /** Five minutes from one position to the next. */

@@ -3,10 +3,11 @@ import { error } from '@sveltejs/kit';
 import type { Pin } from '#lib/sources/google-my-maps.ts';
 import type { Period } from '#lib/sources/google-timeline.ts';
 import { takenBetween, type Album, type Media } from './album.ts';
-import { connect } from './connect.ts';
+import { connect, isAt } from './connect.ts';
+import { guessRide } from './guess.ts';
 import { locate, withoutDetours, type Stretch } from './locate.ts';
-import { rideRoute, walkRoute } from './route.ts';
-import type { Step, Trip } from './trip.ts';
+import { isTooFar, rideRoute, walkRoute } from './route.ts';
+import { addSeconds, type Step, type Trip } from './trip.ts';
 
 const PASSING_BY = 15 * 60 * 1000;
 
@@ -28,7 +29,7 @@ export async function importTrip(
 		map,
 		places: pins.map(({ name, position }) => ({ name, position })),
 		steps: await toSteps(stretches, media),
-		until: stretches[stretches.length - 1].path.at(-1)!.time
+		until: lastSighting(stretches[stretches.length - 1]).time
 	});
 }
 
@@ -49,19 +50,25 @@ export function findStretches(timeline: Period[], pins: Pin[], media: Media[]) {
 	);
 }
 
-/** Walking on without reaching another pin still belongs to the same stop. */
 function join(stretches: Stretch[]) {
 	const joined: Stretch[] = [];
-	for (const { by, pin, path } of stretches) {
+	for (const stretch of stretches) {
 		const last = joined.at(-1);
-		if (last && !last.by && !by && (!last.pin || !pin || last.pin === pin)) {
-			last.pin ??= pin;
-			last.path.push(...path);
+		if (last && isSameStop(last, stretch)) {
+			last.pin ??= stretch.pin;
+			last.path.push(...stretch.path);
 		} else {
-			joined.push({ by, pin, path: [...path] });
+			joined.push({ ...stretch, path: [...stretch.path] });
 		}
 	}
 	return joined;
+}
+
+/** Walking on without reaching another pin still belongs to the same stop. */
+function isSameStop(last: Stretch, stretch: Stretch) {
+	if (last.by || stretch.by) return false;
+	if (last.pin && stretch.pin) return last.pin === stretch.pin;
+	return !isTooFar(lastSighting(last).position, stretch.path[0].position);
 }
 
 /** Walking past a pin, between two other stops, without taking a photo. */
@@ -78,15 +85,24 @@ function isPassingBy(stretches: Stretch[], index: number, media: Media[]) {
 async function toSteps(stretches: Stretch[], media: Media[]) {
 	const steps: Step[] = [];
 	for (const [index, { by, pin, path }] of stretches.entries()) {
-		const start = stretches[index - 1]?.path.slice(-1) ?? [];
-		const positions = withoutDetours([...start, ...path], media).map(({ position }) => position);
-		const from = path[0].time;
+		const [{ time: from, position: start }] = path;
+		const last = index > 0 ? lastSighting(stretches[index - 1]) : undefined;
+		const isRide = last && !by && isTooFar(last.position, start);
+		if (isRide) steps.push(await guessRide(addSeconds(from, -1), last.position, start));
 
+		const sightings = last && !isRide ? [last, ...path] : path;
+		const positions = withoutDetours(sightings, media).map(({ position }) => position);
 		if (by) steps.push({ type: 'ride', by, from, route: await rideRoute(by, positions) });
 		if (pin) {
 			const { name, position } = pin;
-			steps.push({ type: 'stop', name, position, from, route: await walkRoute(positions) });
+			const isAtPin = positions.every((at) => isAt(at, position));
+			const route = isAtPin ? [] : await walkRoute(positions);
+			steps.push({ type: 'stop', name, position, from, route });
 		}
 	}
 	return steps;
+}
+
+function lastSighting({ path }: Stretch) {
+	return path[path.length - 1];
 }

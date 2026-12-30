@@ -51,7 +51,7 @@ const Stop = Place.extend({
 	type: z.literal('stop'),
 	from: Time,
 	way: Way,
-	/** Where you walked while you were there. */
+	/** Where you walked while you were there, or the one spot you were at. Empty at the place itself. */
 	route: z.array(Position)
 });
 export type Stop = z.infer<typeof Stop>;
@@ -60,6 +60,8 @@ export type Stop = z.infer<typeof Stop>;
 const Ride = z.object({
 	type: z.literal('ride'),
 	by: Vehicle,
+	/** Nothing shows this ride, but it was too far to walk. It changes along with the steps around it. */
+	isGuess: z.boolean().optional(),
 	from: Time,
 	way: Way,
 	route: z.array(Position).min(2)

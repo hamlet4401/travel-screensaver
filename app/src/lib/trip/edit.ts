@@ -2,6 +2,7 @@
 import { error } from '@sveltejs/kit';
 import { lineString, nearestPointOnLine } from '@turf/turf';
 import { connect, isAt } from './connect.ts';
+import { isGuess } from './guess.ts';
 import { rideRoute, walkRoute } from './route.ts';
 import {
 	endOf,
@@ -29,11 +30,9 @@ export function addStop(trip: Trip, { name, position }: Place, from: string, unt
 		else if (ends > end) after.push({ ...cut(step, position)[1], from: until });
 	}
 
-	return connect({
-		...trip,
-		steps: [...before, { type: 'stop', name, position, from, route: [] }, ...after],
-		until: after.length > 0 ? trip.until : until
-	});
+	const stop: Stop = { type: 'stop', name, position, from, route: [] };
+	const [left, latest] = end < Date.parse(trip.until) ? [until, trip.until] : [trip.until, until];
+	return connect({ ...trip, steps: [...before, stop, ...after], until: latest }, left);
 }
 
 /** The stop before or after it lasts longer. At the start or the end the trip gets shorter. */
@@ -41,11 +40,12 @@ export function leaveOut(trip: Trip, from: string) {
 	const { index, step: stop } = find(trip, 'stop', from);
 	if (trip.steps.length === 1) error(400, 'Dit is de enige stap van de reis.');
 
-	const steps = trip.steps.toSpliced(index, 1);
-	const [last, next] = [steps[index - 1], steps[index]];
+	const [last, next] = [trip.steps[index - 1], trip.steps[index + 1]];
+	const steps = trip.steps.toSpliced(index, isGuess(last) && isGuess(next) ? 2 : 1);
 	if (last?.type === 'ride' && next?.type === 'stop') steps[index] = { ...next, from };
-	if (last?.type === 'ride' && next?.type === 'ride' && last.by === next.by) {
-		steps.splice(index - 1, 2, joinRides(last, next, stop));
+	if (last?.type === 'ride' && next?.type === 'ride') {
+		const isSameRide = last.by === next.by && !last.isGuess && !next.isGuess;
+		if (isSameRide) steps.splice(index - 1, 2, joinRides(last, next, stop));
 	}
 
 	return connect({ ...trip, steps, until: next ? trip.until : from });
@@ -71,11 +71,13 @@ export function rename(trip: Trip, from: string, name: string) {
 /** What you did on foot belongs to the stop it led to. */
 export async function changeVehicle(trip: Trip, from: string, by: Vehicle | 'foot') {
 	const { index, step: ride } = find(trip, 'ride', from);
+	const { route } = ride;
+	const path = isGuess(ride) ? [route[0], route[route.length - 1]] : route;
 
 	return connect({ ...trip, steps: trip.steps.with(index, await toStep()) });
 
 	async function toStep(): Promise<Step> {
-		if (by !== 'foot') return { ...ride, by, route: await rideRoute(by, ride.route) };
+		if (by !== 'foot') return { ...ride, by, route: await rideRoute(by, path) };
 
 		const stop = [index + 1, index - 1]
 			.map((at) => trip.steps[at])
@@ -83,7 +85,7 @@ export async function changeVehicle(trip: Trip, from: string, by: Vehicle | 'foo
 		if (!stop) error(400, 'Te voet kan alleen van of naar een plaats.');
 
 		const { name, position } = stop;
-		return { type: 'stop', name, position, from, route: await walkRoute(ride.route) };
+		return { type: 'stop', name, position, from, route: await walkRoute(path) };
 	}
 }
 
@@ -98,7 +100,7 @@ function find<T extends Step['type']>({ steps }: Trip, type: T, from: string) {
 /** In two where its route comes closest to a place. A ride goes past the place itself. */
 function cut(step: Step, position: Position): [Step, Step] {
 	const { route } = step;
-	if (route.length < 2) return [step, step];
+	if (route.length < 2 || isGuess(step)) return [step, step];
 
 	const { geometry, properties } = nearestPointOnLine(lineString(route), position);
 	const point = step.type === 'ride' ? position : (geometry.coordinates as Position);
