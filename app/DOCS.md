@@ -1,6 +1,6 @@
 # Travel screensaver
 
-The app is in the sidebar as **Onze reizen**. Its pages are in Dutch.
+With **Show in sidebar** turned on, the app is in the sidebar as **Onze reizen**. Its pages are in Dutch.
 
 ## Add a trip
 
