@@ -14,14 +14,16 @@ const FRESH = 24 * 60 * 60 * 1000;
 
 const refreshing = new Map<string, Promise<Album>>();
 
+/** A copy that an older version of the app made can have another shape, so that one is made again. */
 export async function getAlbum(link: string): Promise<Album> {
 	const copy = copyOf(link);
-	if (!existsSync(copy)) return refreshAlbum(link);
+	const album = existsSync(copy) && Album.safeParse(await readJson(copy)).data;
+	if (!album) return refreshAlbum(link);
 
 	const { mtimeMs } = await stat(copy);
 	if (Date.now() - mtimeMs > FRESH) refreshAlbum(link).catch(console.error);
 
-	return Album.parse(await readJson(copy));
+	return album;
 }
 
 /** An album without photos when it cannot be read, with the reason why. */
