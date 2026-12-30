@@ -26,9 +26,10 @@
 			return cancel();
 		}
 
-		return async ({ result }) => {
+		return async ({ result, formElement }) => {
+			// A redirect counts from this page, so whoever left it meanwhile only gets fresh data.
 			if (result.type === 'error') problem = result.error.message;
-			else if (result.type === 'redirect') await applyAction(result);
+			else if (result.type === 'redirect' && formElement.isConnected) await applyAction(result);
 			else await refreshAll();
 
 			isBusy = false;
