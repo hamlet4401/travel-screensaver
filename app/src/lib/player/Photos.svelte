@@ -40,7 +40,7 @@
 </script>
 
 <div
-	class="absolute inset-y-0 right-0 z-1 flex gap-1 bg-page text-ink scheme-dark"
+	class="absolute inset-y-0 right-0 z-1 flex gap-1 bg-page"
 	style:width="{100 * share}%"
 	in:appear|global
 	out:disappear|global

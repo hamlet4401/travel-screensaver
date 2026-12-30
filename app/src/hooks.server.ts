@@ -12,5 +12,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const { locale } = await readSettings();
-	return resolve(event, { transformPageChunk: ({ html }) => html.replace('%lang%', locale) });
+	// A screen starts dark, so that it does not light up the room.
+	const scheme = isManaging ? 'light dark' : 'dark';
+	return resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%lang%', locale).replace('%scheme%', scheme)
+	});
 };
