@@ -1,7 +1,7 @@
 /** Lays a rough path on real roads, with the free Valhalla server of FOSSGIS. */
 import { setTimeout } from 'node:timers/promises';
 import polyline from '@mapbox/polyline';
-import { distance } from '@turf/turf';
+import { distance, length, lineString } from '@turf/turf';
 import { z } from 'zod';
 import type { Position } from '#lib/trip/trip.ts';
 import { request } from './request.ts';
@@ -24,7 +24,7 @@ const Answer = z.object({
 	alternates: z.unknown().optional()
 });
 
-/** Without a road that fits, the path itself comes back. */
+/** Without a road that fits, or when the roads would cut it short, the path itself comes back. */
 export async function followRoads(path: Position[], costing: Travel): Promise<Position[]> {
 	const points = withoutDetours(path);
 	const [start, end] = [points[0], points[points.length - 1]];
@@ -35,7 +35,10 @@ export async function followRoads(path: Position[], costing: Travel): Promise<Po
 		shape_match: 'map_snap',
 		trace_options: { search_radius: 100, gps_accuracy: 50, breakage_distance: 10000 }
 	});
-	if (!matched) return (await route(start, end)) ?? points;
+	if (!matched) {
+		const way = await route(start, end);
+		return way && kilometres(way) >= kilometres(points) ? way : points;
+	}
 
 	const [first, last] = [matched[0], matched[matched.length - 1]];
 	return [...(await looseEnd(start, first)), ...matched, ...(await looseEnd(last, end))];
@@ -61,6 +64,10 @@ async function ask(question: string, body: object) {
 	if (!trip || isBroken) return;
 
 	return polyline.toGeoJSON(trip.legs[0].shape, PRECISION).coordinates as Position[];
+}
+
+function kilometres(route: Position[]) {
+	return length(lineString(route));
 }
 
 function withoutDetours(path: Position[]) {
