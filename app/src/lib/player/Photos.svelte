@@ -2,9 +2,9 @@
 <script lang="ts">
 	import type { Map } from 'maplibre-gl';
 	import { fade } from 'svelte/transition';
+	import type { Format } from '#lib/story/format.ts';
 	import type { MediaScene } from '#lib/story/scene.ts';
 	import Caption from './Caption.svelte';
-	import type { Format } from '#lib/story/format.ts';
 	import Frame from './Frame.svelte';
 	import { shareOf } from './photos.ts';
 	import { FADE, open, stay } from './transitions.ts';
@@ -40,7 +40,7 @@
 </script>
 
 <div
-	class="absolute inset-y-0 right-0 z-1 flex gap-1 bg-letter"
+	class="absolute inset-y-0 right-0 z-1 flex gap-1 bg-page text-ink scheme-dark"
 	style:width="{100 * share}%"
 	in:appear|global
 	out:disappear|global
@@ -51,7 +51,7 @@
 	{/each}
 	{#if share === 1}
 		<div class="passing absolute inset-0">
-			<Caption place={scene.place} moment={scene.from} left={scene.left} {format} />
+			<Caption {scene} moment={scene.from} {format} />
 		</div>
 	{/if}
 </div>

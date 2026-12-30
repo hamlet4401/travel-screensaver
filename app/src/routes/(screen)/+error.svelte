@@ -2,7 +2,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import Sign from '#lib/player/Sign.svelte';
 	import type { ErrorProps } from './$types';
 
 	let { error }: ErrorProps = $props();
@@ -15,6 +14,6 @@
 	/>
 </svelte:head>
 
-<main class="grid h-dvh place-content-center bg-black p-[5vmin] text-xl">
-	<Sign>{error.message}</Sign>
+<main class="grid h-dvh place-content-center p-[8vmin] text-center text-[4vmin] text-balance">
+	{error.message}
 </main>

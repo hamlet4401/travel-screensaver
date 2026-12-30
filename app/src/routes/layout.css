@@ -4,8 +4,6 @@
 
 @theme {
 	--font-sans: 'Albert Sans Variable', sans-serif;
-	--color-sign: oklch(0.36 0.06 50);
-	--color-letter: oklch(0.97 0.01 90);
 
 	/* By day and in the evening. */
 	--color-page: light-dark(#f6f4ef, #181e23);

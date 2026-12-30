@@ -79,7 +79,6 @@ test('stops a ride where a photo was taken', () => {
 
 	expect(ride.route.at(-1)?.[0]).toBeCloseTo(0.2);
 	expect(shown.position[0]).toBeCloseTo(0.2);
-	expect(shown.left).toBeCloseTo(33.4, 0);
 });
 
 test('goes the whole way of a ride that took no time', () => {

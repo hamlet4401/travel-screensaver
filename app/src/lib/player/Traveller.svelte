@@ -18,8 +18,8 @@
 	subpixelPositioning
 >
 	{#snippet content()}
-		<div class="rounded-full border-2 border-letter bg-sign p-2 text-letter">
-			<VehicleIcon {by} class="size-6" />
+		<div class="rounded-full border-4 border-white bg-accent p-3 text-white">
+			<VehicleIcon {by} class="size-9" />
 		</div>
 	{/snippet}
 </Marker>

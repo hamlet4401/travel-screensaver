@@ -42,7 +42,8 @@ export function useCamera(view: (screen: Screen) => JumpToOptions) {
 export function fromSpace(area: Area, part: number, screen: Screen): JumpToOptions {
 	const camera = overview(area, screen);
 	const [lng, lat] = camera.center;
-	const girth = 0.84 * Math.PI * screen.height * Math.cos((lat * Math.PI) / 180);
+	const width = 0.84 * Math.min(screen.width, screen.height);
+	const girth = Math.PI * width * Math.cos((lat * Math.PI) / 180);
 	const far = Math.log2(girth / WORLD);
 	const zoom = between(far, camera.zoom, part ** 2);
 	// Less and less as it comes closer, so that the trip stays in sight.
@@ -51,17 +52,21 @@ export function fromSpace(area: Area, part: number, screen: Screen): JumpToOptio
 	return { ...camera, center: [lng - turn, lat], zoom };
 }
 
-/** A whole area, next to the signs on the left. */
+/** A whole area, on a wide screen to the right of the words. */
 export function overview(area: Area, { width, height }: Screen) {
 	const [start, end] = cornersOf(area);
-	const fit = Math.min((0.45 * width) / (end.x - start.x), (0.65 * height) / (end.y - start.y));
+	const left = 0.9 * Math.max(width - height, 0);
+	const fit = Math.min(
+		(0.75 * (width - left)) / (end.x - start.x),
+		(0.65 * height) / (end.y - start.y)
+	);
 
 	return {
 		center: middleOf(area),
 		zoom: Math.min(Math.log2(fit / WORLD), CLOSEST),
 		bearing: 0,
 		pitch: 0,
-		padding: { left: 0.4 * width, right: 0 }
+		padding: { left, right: 0 }
 	};
 }
 

@@ -1,12 +1,11 @@
-<!-- @component A new day: a signpost with the places you go to, which come on the map one by one. -->
+<!-- @component A new day, with the places you go to. They come on the map one by one. -->
 <script lang="ts">
+	import type { Format } from '#lib/story/format.ts';
 	import type { DayScene } from '#lib/story/scene.ts';
 	import { overview, useCamera } from '../camera.svelte.ts';
 	import { useDaylight } from '../daylight.svelte.ts';
 	import Dots from '../Dots.svelte';
-	import type { Format } from '#lib/story/format.ts';
-	import Sign from '../Sign.svelte';
-	import Signs from '../Signs.svelte';
+	import Label from '../Label.svelte';
 
 	type Props = { scene: DayScene; part: number; format: Format };
 	let { scene, part, format }: Props = $props();
@@ -21,17 +20,18 @@
 </script>
 
 <Dots positions={scene.places.slice(0, shown).map(({ position }) => position)} />
-<Signs>
-	<div class="text-4xl"><Sign>{format.day(scene.from)}</Sign></div>
-	<!-- The more places, the smaller their letters, so that all of them fit. -->
-	<div
-		class="flex flex-col gap-[0.2em]"
-		style:font-size="min(1.25rem, {324 / scene.places.length}px)"
-	>
+<Label title={format.day(scene.from)}>
+	<ul class="flex flex-wrap gap-x-8 gap-y-2">
 		{#each scene.places as { name, position }, index (position)}
-			<div class={['transition-opacity duration-500', { 'opacity-0': index >= shown }]}>
-				<Sign pointing>{name}</Sign>
-			</div>
+			<li
+				class={[
+					'flex items-center gap-3 transition-opacity duration-500',
+					{ 'opacity-0': index >= shown }
+				]}
+			>
+				<span class="size-4 shrink-0 rounded-full bg-accent"></span>
+				{name}
+			</li>
 		{/each}
-	</div>
-</Signs>
+	</ul>
+</Label>

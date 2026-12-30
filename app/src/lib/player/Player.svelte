@@ -4,9 +4,9 @@
 	import { onMount } from 'svelte';
 	import { sineInOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
+	import { createFormat } from '#lib/story/format.ts';
 	import type { Scene } from '#lib/story/scene.ts';
 	import { APPROACH } from './camera.svelte.ts';
-	import { createFormat } from '#lib/story/format.ts';
 	import { isOnMap, loadImages, shareOf } from './photos.ts';
 	import Photos from './Photos.svelte';
 	import TripMap from './TripMap.svelte';

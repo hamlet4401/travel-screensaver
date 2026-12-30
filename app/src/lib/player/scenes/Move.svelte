@@ -1,10 +1,10 @@
 <!-- @component You go somewhere, or are there while time passes. -->
 <script lang="ts">
+	import type { Format } from '#lib/story/format.ts';
 	import type { MoveScene } from '#lib/story/scene.ts';
 	import { fly, follow, useCamera } from '../camera.svelte.ts';
 	import Caption from '../Caption.svelte';
 	import { useDaylight } from '../daylight.svelte.ts';
-	import type { Format } from '#lib/story/format.ts';
 	import Route from '../Route.svelte';
 	import { trackOf } from '../track.ts';
 	import Traveller from '../Traveller.svelte';
@@ -35,4 +35,4 @@
 	<Route moves={[scene]} {part} />
 {/if}
 <Traveller by={scene.by} {position} course={track.course(part)} />
-<Caption place={scene.place} {moment} left={scene.by === 'foot' ? undefined : left} {format} />
+<Caption {scene} {moment} {format} />

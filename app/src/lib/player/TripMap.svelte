@@ -15,9 +15,9 @@
 		VectorTileSource
 	} from 'maplibre-gl';
 	import { MapLibre } from 'svelte-maplibre-gl';
+	import type { Format } from '#lib/story/format.ts';
 	import type { Scene } from '#lib/story/scene.ts';
 	import Dots from './Dots.svelte';
-	import type { Format } from '#lib/story/format.ts';
 	import Route from './Route.svelte';
 	import Beside from './scenes/Beside.svelte';
 	import Day from './scenes/Day.svelte';
@@ -75,7 +75,7 @@
 </script>
 
 <MapLibre
-	class="isolate h-full bg-page font-sans text-base text-ink"
+	class="isolate h-full bg-page font-sans text-ink transition-colors duration-2000"
 	style={createStyle(locale)}
 	{pixelRatio}
 	canvasContextAttributes={{ antialias: true }}
@@ -88,7 +88,7 @@
 >
 	{#if map}
 		<Route moves={travelled} />
-		<!-- In an each block, a scene that fades out keeps its own signs. -->
+		<!-- In an each block, a scene that fades out keeps its own words. -->
 		{#each scenes.slice(index, index + 1) as scene (scene)}
 			{#if scene.type === 'title'}
 				<Title {scene} {part} {format} />
