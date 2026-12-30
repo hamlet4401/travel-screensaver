@@ -1,19 +1,14 @@
 /** Makes the first version of a trip out of an album, a map and a Timeline. */
 import { error } from '@sveltejs/kit';
-import { distance } from '@turf/turf';
 import type { Pin } from '#lib/sources/google-my-maps.ts';
-import type { Period, Sighting } from '#lib/sources/google-timeline.ts';
+import type { Period } from '#lib/sources/google-timeline.ts';
 import { takenBetween, type Album, type Media } from './album.ts';
 import { connect } from './connect.ts';
+import { locate, type Stretch } from './locate.ts';
 import { rideRoute, walkRoute } from './route.ts';
-import type { Position, Step, Trip, Vehicle } from './trip.ts';
+import type { Step, Trip } from './trip.ts';
 
-const AT_PIN = 0.075;
-const AROUND_PIN = 1;
 const PASSING_BY = 15 * 60 * 1000;
-
-/** A piece of the Timeline: a ride, being around a pin, or neither. */
-type Stretch = { by?: Vehicle; pin?: Pin; path: Sighting[] };
 
 /** What a trip is made from, with the links to where it came from. */
 type Sources = Pick<Trip, 'album' | 'map'> & { pins: Pin[]; timeline: Period[] };
@@ -52,36 +47,6 @@ export function findStretches(timeline: Period[], pins: Pin[], media: Media[]) {
 	return join(
 		all.map((stretch, index) => (isPassingBy(all, index, media) ? { path: stretch.path } : stretch))
 	);
-}
-
-function locate({ type, path }: Period, pins: Pin[], media: Media[]): Stretch[] {
-	const onRoute = pins.filter((pin) => pin.onRoute);
-
-	if (type === 'visit') {
-		const [{ position }] = path;
-		return [
-			{ pin: nearest(position, pins, AT_PIN) ?? nearest(position, onRoute, AROUND_PIN), path }
-		];
-	}
-	if (type !== 'walk') return [{ by: type, path }];
-
-	const photos = takenBetween(media, path[0].time, path[path.length - 1].time).flatMap(
-		({ taken, position }) => (position ? [{ time: taken, position }] : [])
-	);
-
-	return [...path, ...photos]
-		.toSorted((one, other) => Date.parse(one.time) - Date.parse(other.time))
-		.map((sighting) => ({
-			pin: nearest(sighting.position, onRoute, AROUND_PIN),
-			path: [sighting]
-		}));
-}
-
-function nearest(position: Position, pins: Pin[], reach: number) {
-	const far = (pin: Pin) => distance(pin.position, position);
-	const [pin] = pins.toSorted((one, other) => far(one) - far(other));
-
-	return pin && far(pin) < reach ? pin : undefined;
 }
 
 /** Walking on without reaching another pin still belongs to the same stop. */
