@@ -1,9 +1,9 @@
-<!-- @component The red line of the ways you went. A part tells how far you are, without it they are behind you. -->
+<!-- @component The line of the ways you went. A part tells how far you are, without it they are behind you. -->
 <script lang="ts">
 	import { GeoJSONSource, LineLayer } from 'svelte-maplibre-gl';
 	import type { MoveScene } from '#lib/story/scene.ts';
 	import { RUNWAY } from './camera.svelte.ts';
-	import { em, NAMES, PAST, ROUTE } from './style.ts';
+	import { HOUSES, TRAVELLED } from './style.ts';
 
 	type Props = { moves: MoveScene[]; part?: number };
 	let { moves, part }: Props = $props();
@@ -21,11 +21,11 @@
 
 <GeoJSONSource {data} lineMetrics>
 	<LineLayer
-		beforeId={NAMES}
+		beforeId={HOUSES}
 		layout={{ 'line-cap': 'round', 'line-join': 'round' }}
 		paint={{
-			'line-width': em(isPast ? 0.15 : 0.25),
-			'line-gradient': ['step', ['line-progress'], isPast ? PAST : ROUTE, part ?? 1, 'transparent'],
+			'line-width': isPast ? 6 : 15,
+			'line-gradient': ['step', ['line-progress'], TRAVELLED, part ?? 1, 'transparent'],
 			// A flight can only be seen from high up.
 			'line-opacity': [
 				'interpolate',

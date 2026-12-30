@@ -92,7 +92,7 @@
 <svelte:window bind:innerWidth bind:innerHeight bind:devicePixelRatio onkeydown={skip} />
 <svelte:document onvisibilitychange={stayAwake} />
 
-<div class="h-dvh cursor-none overflow-hidden bg-black">
+<div class="h-dvh cursor-none overflow-hidden">
 	<div
 		class="relative origin-top-left"
 		style:width="{innerWidth / scale}px"

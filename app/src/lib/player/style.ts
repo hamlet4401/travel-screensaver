@@ -1,45 +1,73 @@
-/** The look of the map: a drawn tourist map, in the light of the hour. */
+/** The look of the map: a scale model of pale concrete, by day and in the evening. */
 import extended from '@fontsource-variable/albert-sans/files/albert-sans-latin-ext-wght-normal.woff2';
 import basic from '@fontsource-variable/albert-sans/files/albert-sans-latin-wght-normal.woff2';
-import type { ExpressionSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl';
+import type {
+	ExpressionSpecification,
+	FilterSpecification,
+	LineLayerSpecification,
+	StyleSpecification
+} from 'maplibre-gl';
 
-/** The first layer with names, so that the route can go right under them. */
+/** The first layer of the houses and the first one with names, so that a route can go under them. */
+export const HOUSES = 'house-shadows';
 export const NAMES = 'water-names';
 
-/** The colour of the way you go, and of the ways before it. */
-export const ROUTE = 'oklch(0.63 0.22 33)';
-export const PAST = 'oklch(0.63 0.22 33 / 0.8)';
+/** The colours of a route: where you have been, where you are going and the edge around both. */
+export const TRAVELLED = byLight('#2138c8', '#5b78ff');
+export const AHEAD = byLight('#ffffff', '#c3c9cd');
+export const EDGE = byLight('#ffffff', '#1b2329');
 
 export const FONT = 'Albert Sans';
-const EXTENDED_LETTERS = ['U+100-24F', 'U+1E00-1EFF'];
 
-const NASA = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best';
+const EXTENDED_LETTERS = ['U+100-24F', 'U+1E00-1EFF'];
+const NAME_SIZE = 30;
+/** From here on there are names. Further away the whole earth is on the screen. */
+const NAMED = 3;
+
+/** How long the map takes to go from day to evening, in milliseconds. */
+const DUSK = 2000;
 
 const COLORS = {
-	land: byLight('oklch(0.3 0.02 260)', 'oklch(0.52 0.05 60)', 'oklch(0.91 0.03 85)'),
-	town: byLight('oklch(0.34 0.025 265)', 'oklch(0.56 0.055 55)', 'oklch(0.87 0.035 80)'),
-	green: byLight('oklch(0.31 0.03 200)', 'oklch(0.48 0.06 90)', 'oklch(0.83 0.07 125)'),
-	water: byLight('oklch(0.16 0.03 255)', 'oklch(0.38 0.07 260)', 'oklch(0.55 0.1 235)'),
-	building: byLight('oklch(0.4 0.03 265)', 'oklch(0.62 0.07 55)', 'oklch(0.93 0.03 85)'),
-	road: byLight('oklch(0.55 0.1 70)', 'oklch(0.78 0.1 75)', 'oklch(0.99 0.01 90)'),
-	border: byLight('oklch(0.6 0.05 260)', 'oklch(0.8 0.04 60)', 'oklch(0.55 0.04 60)'),
-	shade: byLight('oklch(0.1 0.03 265)', 'oklch(0.3 0.06 40)', 'oklch(0.55 0.07 60)'),
-	shine: byLight('oklch(0.4 0.03 260)', 'oklch(0.8 0.1 65)', 'oklch(0.99 0.02 95)'),
-	name: inSteps('oklch(0.92 0.02 85)', 'oklch(0.98 0.02 85)', 'oklch(0.3 0.04 50)'),
-	nameEdge: inSteps('oklch(0.16 0.03 260)', 'oklch(0.36 0.05 50)', 'oklch(0.97 0.02 85)'),
-	waterName: byLight('oklch(0.62 0.06 240)', 'oklch(0.8 0.05 240)', 'oklch(0.95 0.03 230)')
+	land: byLight('#e6e3dd', '#4e555b'),
+	town: byLight('#dbd7d0', '#596066'),
+	green: byLight('#cfd3c4', '#4a5650'),
+	water: byLight('#9db0b9', '#2a3c48'),
+	coast: byLight('#6e838e', '#a9b8bf'),
+	border: byLight('#8a857d', '#b5b1a9'),
+	road: byLight('#ffffff', '#8f9497'),
+	roadEdge: byLight('#c6c1b8', '#3e454a'),
+	house: byLight('#fbfaf6', '#bcc3c8'),
+	shadow: byLight('#4a453d', '#0c1115'),
+	slope: byLight('#6f6a62', '#1b2126'),
+	sunnySlope: byLight('#ffffff', '#aeb4b6'),
+	name: byLight('#26292b', '#f6f3ec'),
+	nameEdge: byLight('#f6f4ef', '#2f363b'),
+	waterName: byLight('#4f6672', '#a5b7c2')
 };
 
 const NAME_PAINT = {
 	'text-color': COLORS.name,
 	'text-halo-color': COLORS.nameEdge,
-	'text-halo-width': em(0.1)
+	'text-halo-width': 3,
+	'text-halo-blur': 1
 };
 
-/**
- * Follows three values while it is on the screen: `daylight` from 0 to 1, the direction of the
- * `sun`, and `em`, the size of the letters.
- */
+/** How wide a road is next to a motorway. */
+const ROAD_SIZE: ExpressionSpecification = [
+	'match',
+	['get', 'class'],
+	['motorway', 'trunk'],
+	1,
+	'primary',
+	0.9,
+	['secondary', 'tertiary'],
+	0.72,
+	'minor',
+	0.5,
+	0.22
+];
+
+/** Follows one value while it is on the screen: whether it is `evening`. */
 export function createStyle(locale: string): StyleSpecification {
 	const language = new Intl.Locale(locale).language;
 	const name: ExpressionSpecification = [
@@ -52,33 +80,22 @@ export function createStyle(locale: string): StyleSpecification {
 
 	return {
 		version: 8,
-		state: {
-			daylight: { default: 0 },
-			sun: { default: [1, 0, 0] },
-			em: { default: 16 }
-		},
+		state: { evening: { default: false } },
+		transition: { duration: DUSK },
 		projection: { type: 'globe' },
 		'font-faces': {
 			[FONT]: [{ url: extended, 'unicode-range': EXTENDED_LETTERS }, { url: basic }]
 		},
-		// The real sun on the globe. Buildings only get light from one side, so that they have a shape.
-		light: {
-			anchor: ['step', ['zoom'], 'map', 10, 'viewport'],
-			position: [
-				'step',
-				['zoom'],
-				['array', 'number', 3, ['global-state', 'sun']],
-				10,
-				['literal', [1.15, 210, 30]]
-			],
-			color: byLight('oklch(0.7 0.08 260)', 'oklch(0.85 0.12 60)', 'oklch(1 0 0)'),
-			intensity: 0.35
-		},
+		// From the upper left of the screen, so that every house has a light and a dark side.
+		light: { anchor: 'viewport', position: [1.5, 300, 40], intensity: 0.22 },
 		sky: {
-			'sky-color': byLight('oklch(0.15 0.03 260)', 'oklch(0.55 0.08 270)', 'oklch(0.75 0.09 235)'),
-			'horizon-color': byLight('oklch(0.3 0.05 260)', 'oklch(0.8 0.12 60)', 'oklch(0.95 0.03 230)'),
-			'fog-color': byLight('oklch(0.25 0.04 260)', 'oklch(0.75 0.1 60)', 'oklch(0.93 0.03 230)'),
-			'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 5, 1, 8, 0]
+			'sky-color': COLORS.water,
+			'horizon-color': COLORS.land,
+			'fog-color': COLORS.land,
+			'fog-ground-blend': 0.75,
+			'horizon-fog-blend': 0.6,
+			'sky-horizon-blend': 0.7,
+			'atmosphere-blend': 0
 		},
 		sources: {
 			map: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
@@ -87,9 +104,7 @@ export function createStyle(locale: string): StyleSpecification {
 				url: 'https://tiles.mapterhorn.com/tilejson.json',
 				// Up to here it covers the whole world.
 				maxzoom: 12
-			},
-			night: satellite('VIIRS_CityLights_2012'),
-			day: satellite('BlueMarble_ShadedRelief_Bathymetry')
+			}
 		},
 		layers: [
 			{ id: 'land', type: 'background', paint: { 'background-color': COLORS.land } },
@@ -99,7 +114,10 @@ export function createStyle(locale: string): StyleSpecification {
 				source: 'map',
 				'source-layer': 'landcover',
 				filter: ['match', ['get', 'class'], ['wood', 'grass', 'farmland'], true, false],
-				paint: { 'fill-color': COLORS.green, 'fill-opacity': 0.6 }
+				paint: {
+					'fill-color': COLORS.green,
+					'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, 0.25, 12, 0.7]
+				}
 			},
 			{
 				id: 'towns',
@@ -113,12 +131,22 @@ export function createStyle(locale: string): StyleSpecification {
 				id: 'relief',
 				type: 'hillshade',
 				source: 'relief',
-				minzoom: 7,
 				paint: {
-					'hillshade-exaggeration': 0.35,
-					'hillshade-shadow-color': COLORS.shade,
-					'hillshade-accent-color': COLORS.shade,
-					'hillshade-highlight-color': COLORS.shine
+					'hillshade-exaggeration': [
+						'interpolate',
+						['linear'],
+						['zoom'],
+						4,
+						0.55,
+						9,
+						0.5,
+						13,
+						0.35
+					],
+					'hillshade-shadow-color': COLORS.slope,
+					'hillshade-accent-color': COLORS.slope,
+					'hillshade-highlight-color': COLORS.sunnySlope,
+					'hillshade-illumination-direction': 315
 				}
 			},
 			{
@@ -126,68 +154,23 @@ export function createStyle(locale: string): StyleSpecification {
 				type: 'fill',
 				source: 'map',
 				'source-layer': 'water',
-				filter: ['!=', ['get', 'brunnel'], 'tunnel'],
-				paint: { 'fill-color': COLORS.water }
-			},
-			{
-				id: 'night',
-				type: 'raster',
-				source: 'night',
-				maxzoom: 9,
-				paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 6.5, 1, 9, 0] }
-			},
-			{
-				id: 'day',
-				type: 'raster',
-				source: 'day',
-				maxzoom: 9,
-				paint: {
-					// From space you see day and night at once, there the sun itself makes the difference.
-					'raster-opacity': [
-						'interpolate',
-						['linear'],
-						['zoom'],
-						3,
-						0,
-						4,
-						['global-state', 'daylight'],
-						6.5,
-						['global-state', 'daylight'],
-						9,
-						0
-					]
-				}
-			},
-			{
-				id: 'roads',
-				type: 'line',
-				source: 'map',
-				'source-layer': 'transportation',
-				minzoom: 8,
 				filter: [
 					'all',
 					['!=', ['get', 'brunnel'], 'tunnel'],
-					[
-						'match',
-						['get', 'class'],
-						['rail', 'transit', 'ferry', 'service', 'track', 'aerialway'],
-						false,
-						true
-					]
+					['!=', ['get', 'class'], 'swimming_pool']
 				],
-				layout: { 'line-cap': 'round', 'line-join': 'round' },
+				paint: { 'fill-color': COLORS.water }
+			},
+			{
+				id: 'coast',
+				type: 'line',
+				source: 'map',
+				'source-layer': 'water',
+				filter: ['==', ['get', 'class'], 'ocean'],
 				paint: {
-					'line-color': COLORS.road,
-					'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0, 10, 0.8],
-					'line-width': [
-						'interpolate',
-						['exponential', 1.6],
-						['zoom'],
-						8,
-						roadWidth(0.06),
-						17,
-						roadWidth(1.1)
-					]
+					'line-color': COLORS.coast,
+					'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.2, 12, 3],
+					'line-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0, 3, 0.8]
 				}
 			},
 			{
@@ -196,32 +179,43 @@ export function createStyle(locale: string): StyleSpecification {
 				source: 'map',
 				'source-layer': 'boundary',
 				filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+				paint: { 'line-color': COLORS.border, 'line-width': 1.6, 'line-opacity': 0.7 }
+			},
+			roads('road-edges', COLORS.roadEdge, 2),
+			roads('roads', COLORS.road, 0),
+			{
+				id: HOUSES,
+				type: 'fill',
+				source: 'map',
+				'source-layer': 'building',
+				minzoom: 14,
 				paint: {
-					'line-color': COLORS.border,
-					'line-width': em(0.05),
-					'line-opacity': ['interpolate', ['linear'], ['zoom'], 3, 0, 5, 0.6]
+					'fill-color': COLORS.shadow,
+					'fill-antialias': false,
+					'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, byLight(0.2, 0.45)],
+					'fill-translate': [
+						'interpolate',
+						['exponential', 2],
+						['zoom'],
+						14,
+						['literal', [2, 3]],
+						17,
+						['literal', [13, 17]]
+					],
+					'fill-translate-anchor': 'viewport'
 				}
 			},
 			{
-				id: 'buildings',
+				id: 'houses',
 				type: 'fill-extrusion',
 				source: 'map',
 				'source-layer': 'building',
 				minzoom: 14,
 				filter: ['!', ['has', 'hide_3d']],
 				paint: {
-					'fill-extrusion-color': COLORS.building,
-					'fill-extrusion-height': [
-						'interpolate',
-						['linear'],
-						['zoom'],
-						14,
-						0,
-						15.5,
-						['get', 'render_height']
-					],
-					'fill-extrusion-base': ['get', 'render_min_height'],
-					'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0, 15, 0.9]
+					'fill-extrusion-color': COLORS.house,
+					'fill-extrusion-height': growing(['get', 'render_height']),
+					'fill-extrusion-base': growing(['get', 'render_min_height'])
 				}
 			},
 			{
@@ -229,34 +223,30 @@ export function createStyle(locale: string): StyleSpecification {
 				type: 'symbol',
 				source: 'map',
 				'source-layer': 'water_name',
-				minzoom: 5,
+				minzoom: NAMED,
+				filter: ['match', ['get', 'class'], ['ocean', 'sea', 'bay', 'strait'], true, false],
 				layout: {
 					'text-field': name,
 					'text-font': [FONT],
-					'text-size': em(0.8),
-					'text-letter-spacing': 0.15,
-					'text-max-width': 6
+					'text-size': 0.9 * NAME_SIZE,
+					'text-letter-spacing': 0.08,
+					'text-max-width': 7
 				},
-				paint: {
-					'text-color': COLORS.waterName,
-					'text-halo-color': COLORS.water,
-					'text-halo-width': em(0.1)
-				}
+				paint: { 'text-color': COLORS.waterName }
 			},
 			{
 				id: 'countries',
 				type: 'symbol',
 				source: 'map',
 				'source-layer': 'place',
-				minzoom: 5,
-				maxzoom: 8,
+				minzoom: NAMED,
+				maxzoom: 7,
 				filter: ['==', ['get', 'class'], 'country'],
 				layout: {
 					'text-field': name,
 					'text-font': [FONT],
-					'text-size': em(1.2),
-					'text-letter-spacing': 0.1,
-					'text-max-width': 6,
+					'text-size': 1.15 * NAME_SIZE,
+					'text-max-width': 7,
 					'symbol-sort-key': ['get', 'rank']
 				},
 				paint: NAME_PAINT
@@ -267,11 +257,36 @@ export function createStyle(locale: string): StyleSpecification {
 				source: 'map',
 				'source-layer': 'place',
 				minzoom: 6,
-				filter: ['match', ['get', 'class'], ['city', 'town', 'village'], true, false],
+				// The bigger a place, the sooner you see its name.
+				filter: [
+					'>=',
+					['zoom'],
+					[
+						'match',
+						['get', 'class'],
+						'city',
+						6,
+						'town',
+						9,
+						'village',
+						11,
+						['suburb', 'quarter'],
+						13,
+						Infinity
+					]
+				],
 				layout: {
 					'text-field': name,
 					'text-font': [FONT],
-					'text-size': ['interpolate', ['linear'], ['zoom'], 6, nameSize(0.7), 14, nameSize(1.1)],
+					'text-size': [
+						'match',
+						['get', 'class'],
+						'city',
+						1.2 * NAME_SIZE,
+						'town',
+						1.05 * NAME_SIZE,
+						0.95 * NAME_SIZE
+					],
 					'text-max-width': 8,
 					// In the middle of the place, or next to a dot that is there.
 					'text-variable-anchor': ['center', 'left', 'right', 'top', 'bottom'],
@@ -284,51 +299,62 @@ export function createStyle(locale: string): StyleSpecification {
 	};
 }
 
-/** From night over dusk to day. */
-function byLight(night: string, dusk: string, day: string): ExpressionSpecification {
-	return ['interpolate', ['linear'], ['global-state', 'daylight'], 0, night, 0.5, dusk, 1, day];
+function byLight<Value extends string | number>(
+	day: Value,
+	evening: Value
+): ExpressionSpecification {
+	return ['case', ['global-state', 'evening'], evening, day];
 }
 
-/** The same for names, which halfway would be as light as their edge. */
-function inSteps(night: string, dusk: string, day: string): ExpressionSpecification {
-	return ['step', ['global-state', 'daylight'], night, 0.25, dusk, 0.75, day];
-}
-
-function satellite(image: string): SourceSpecification {
-	return {
-		type: 'raster',
-		tiles: [`${NASA}/${image}/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg`],
-		tileSize: 256,
-		maxzoom: 8,
-		attribution: 'NASA'
-	};
-}
-
-/** A size that grows with the letters on the screen. */
-export function em(size: number): ExpressionSpecification {
-	return ['*', size, ['global-state', 'em']];
-}
-
-function roadWidth(size: number): ExpressionSpecification {
-	return [
-		'*',
-		em(size),
+/** All roads you can see from above, with an edge of so many pixels on both sides. */
+function roads(id: string, color: ExpressionSpecification, edge: number): LineLayerSpecification {
+	const filter: FilterSpecification = [
+		'all',
+		['!=', ['get', 'brunnel'], 'tunnel'],
 		[
 			'match',
 			['get', 'class'],
-			['motorway', 'trunk'],
-			1,
-			'primary',
-			0.8,
-			['secondary', 'tertiary'],
-			0.6,
-			'minor',
-			0.35,
-			0.15
+			['rail', 'transit', 'ferry', 'service', 'track', 'aerialway'],
+			false,
+			true
 		]
 	];
+
+	return {
+		id,
+		type: 'line',
+		source: 'map',
+		'source-layer': 'transportation',
+		minzoom: 8,
+		filter,
+		layout: { 'line-cap': 'round', 'line-join': 'round' },
+		paint: {
+			'line-color': color,
+			'line-opacity': ['interpolate', ['linear'], ['zoom'], 8, 0, 10, 1],
+			'line-width': [
+				'interpolate',
+				['exponential', 1.6],
+				['zoom'],
+				8,
+				['*', 0.7, ROAD_SIZE],
+				12,
+				['+', edge, ['*', 4, ROAD_SIZE]],
+				17,
+				['+', 2 * edge, ['*', 34, ROAD_SIZE]]
+			]
+		}
+	};
 }
 
-function nameSize(size: number): ExpressionSpecification {
-	return ['*', em(size), ['match', ['get', 'class'], 'city', 1.2, 'town', 1, 0.8]];
+/** Houses come out of the ground as you get closer. High ones are lower than they are, so that they hide less. */
+function growing(height: ExpressionSpecification): ExpressionSpecification {
+	return [
+		'interpolate',
+		['linear'],
+		['zoom'],
+		14,
+		0,
+		15,
+		['interpolate', ['linear'], height, 0, 0, 20, 20, 60, 38, 150, 60]
+	];
 }

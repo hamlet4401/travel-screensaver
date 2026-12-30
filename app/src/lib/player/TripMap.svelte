@@ -59,11 +59,6 @@
 			.filter((scene) => scene?.type === 'media')
 			.map(({ position }) => position)
 	);
-	let em = $state(letterSize());
-
-	function letterSize() {
-		return parseFloat(getComputedStyle(document.documentElement).fontSize);
-	}
 
 	function begin({ target }: MapStyleLoadEvent) {
 		map = target;
@@ -79,13 +74,11 @@
 	}
 </script>
 
-<svelte:window onresize={() => (em = letterSize())} />
-
 <MapLibre
-	class="isolate h-full font-sans text-base"
+	class="isolate h-full bg-page font-sans text-base text-ink"
 	style={createStyle(locale)}
 	{pixelRatio}
-	globalState={{ em }}
+	canvasContextAttributes={{ antialias: true }}
 	interactive={false}
 	attributionControl={{ compact: false }}
 	autoloadGlobalCss={false}
@@ -114,11 +107,8 @@
 <style>
 	:global(.maplibregl-ctrl-attrib) {
 		background: none;
-		color: var(--color-letter);
-		font-size: 0.5rem;
-		text-shadow:
-			0 0 0.2em var(--color-sign),
-			0 0 0.4em var(--color-sign);
+		color: var(--color-quiet);
+		font-size: 14px;
 	}
 
 	:global(.maplibregl-ctrl-attrib a) {
