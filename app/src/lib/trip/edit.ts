@@ -45,7 +45,7 @@ export function leaveOut(trip: Trip, from: string) {
 	const [last, next] = [steps[index - 1], steps[index]];
 	if (last?.type === 'ride' && next?.type === 'stop') steps[index] = { ...next, from };
 	if (last?.type === 'ride' && next?.type === 'ride' && last.by === next.by) {
-		steps.splice(index - 1, 2, join(last, next, stop));
+		steps.splice(index - 1, 2, joinRides(last, next, stop));
 	}
 
 	return connect({ ...trip, steps, until: next ? trip.until : from });
@@ -111,7 +111,7 @@ function cut(step: Step, position: Position): [Step, Step] {
 }
 
 /** One ride again. When it was cut at the stop in between, it no longer goes past there. */
-function join(one: Ride, other: Ride, { position }: Stop): Ride {
+function joinRides(one: Ride, other: Ride, { position }: Stop): Ride {
 	const isCut = isAt(one.route[one.route.length - 1], position) && isAt(other.route[0], position);
 	const route = isCut
 		? [...one.route.slice(0, -1), ...other.route.slice(1)]

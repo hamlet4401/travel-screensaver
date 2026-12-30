@@ -35,7 +35,7 @@ export function tellStory(trip: Trip, media: Media[], pace: Pace): Scene[] {
 	const steps = toSteps(trip, media);
 	const days = Map.groupBy(steps, ({ from }) => dayOf(from));
 
-	return connect([
+	return closeGaps([
 		{
 			type: 'title',
 			name: trip.name,
@@ -49,7 +49,7 @@ export function tellStory(trip: Trip, media: Media[], pace: Pace): Scene[] {
 }
 
 /** Lets each move start where the one before it ended, so that the line on the map has no gaps. */
-function connect(scenes: Scene[]): Scene[] {
+function closeGaps(scenes: Scene[]): Scene[] {
 	let last: Position[] = [];
 
 	return scenes.map((scene) => {
