@@ -83,6 +83,13 @@ test('stops a ride where a photo was taken', () => {
 	expect(shown.position[0]).toBeCloseTo(0.2);
 });
 
+test('stops a ride at the photo itself when it knows its place', () => {
+	const story = tell(photo('10:15', { position: [0.4, 0] }));
+	const [, ride] = ofType(story, 'move');
+
+	expect(ride.gone[1]).toBeCloseTo(0.75);
+});
+
 test('goes the whole way of a ride that took no time', () => {
 	const [start, ride, end] = trip.steps;
 	const steps = [start, { ...ride, from: end.from }, end];

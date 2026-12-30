@@ -123,12 +123,12 @@ function tellStep(step: Step, pace: Pace): Scene[] {
 	}
 }
 
-/** How many kilometres are behind you by then. On foot you come as close to the position as you can walk. */
+/** How many kilometres are behind you by then: as close to the position as you can be. */
 function goneBy(step: Step, gone: number, [from, until]: [string, string], position?: Position) {
-	if (step.type === 'ride') return step.whole * passed(step.from, until, step.until);
 	if (!position) return step.whole;
 
-	const furthest = Math.min(step.whole, gone + WALKING_SPEED * hours(from, until));
+	const reach = step.type === 'ride' ? step.whole : gone + WALKING_SPEED * hours(from, until);
+	const furthest = Math.min(step.whole, reach);
 	if (furthest - gone < SAME_SPOT) return furthest;
 
 	const ahead = lineSliceAlong(lineString(step.route), gone, furthest);
@@ -161,14 +161,18 @@ function secondsFor(step: Step, gone: number, pace: Pace) {
 	return Math.max(SHORTEST, (seconds * gone) / (step.whole || 1));
 }
 
-/** On the way it follows from the time, at a stop the photo itself or the one next to it knows. */
+/**
+ * A photo without a position gets its place from the time on a ride, and from the photo next to it at
+ * a stop.
+ */
 function spotOf({ taken, position }: Media, step: Stretch, others: Media[]): Position {
+	if (position) return position;
 	if (step.type === 'ride') {
 		const gone = step.whole * passed(step.from, taken, step.until);
 		return along(lineString(step.route), gone).geometry.coordinates as Position;
 	}
 
-	return position ?? findClosest()?.position ?? step.position;
+	return findClosest()?.position ?? step.position;
 
 	function findClosest() {
 		const located = others.filter((other) => other.position);
