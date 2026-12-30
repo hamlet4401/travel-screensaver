@@ -85,8 +85,8 @@
 </Section>
 
 <details>
-	<summary class="w-fit cursor-pointer font-semibold">Verwijder deze reis</summary>
-	<Form action="?/remove" class="grid gap-4 pt-4">
+	<summary class="w-fit cursor-pointer py-2.5 font-semibold">Verwijder deze reis</summary>
+	<Form action="?/remove" class="grid gap-4 pt-2">
 		<p>Alles wat je hier verbeterde is dan weg. Het album en de kaart blijven bij Google staan.</p>
 		<Button>Verwijder</Button>
 	</Form>
