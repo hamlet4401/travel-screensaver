@@ -17,6 +17,16 @@ export function localTime(moment: number, offset: number) {
 	return `${clock.slice(0, 'yyyy-mm-ddThh:mm:ss'.length)}${offset < 0 ? '-' : '+'}${ahead.slice(11, 16)}`;
 }
 
+/** On the clock it is written in. */
+export function addSeconds(time: string, seconds: number) {
+	const timeZone = time.slice(-'+00:00'.length);
+	return Temporal.Instant.from(time).add({ seconds }).toString({ timeZone });
+}
+
+export function isBetween(time: string, from: string, until: string) {
+	return Date.parse(time) > Date.parse(from) && Date.parse(time) < Date.parse(until);
+}
+
 export const Vehicle = z.enum([
 	'plane',
 	'bus',

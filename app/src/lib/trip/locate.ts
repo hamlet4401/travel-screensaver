@@ -3,7 +3,7 @@ import { distance } from '@turf/turf';
 import type { Pin } from '#lib/sources/google-my-maps.ts';
 import type { Period, Sighting } from '#lib/sources/google-timeline.ts';
 import { takenBetween, type Media } from './album.ts';
-import type { Position, Vehicle } from './trip.ts';
+import { addSeconds, type Position, type Vehicle } from './trip.ts';
 
 /** In kilometres. */
 const AT_PIN = 0.075;
@@ -56,7 +56,7 @@ function locateVisit(path: Sighting[], photos: Sighting[], pins: Pin[]): Stretch
 		const stretch = { pin: spot.pin, path: [{ time, position: at }] };
 		const next = seen[index + 1];
 		const isGone = next && next.spot !== spot && Date.parse(next.time) - Date.parse(time) > GONE;
-		const back = { pin, path: [{ time: justAfter(time), position: at }] };
+		const back = { pin, path: [{ time: addSeconds(time, 1), position: at }] };
 		return isGone ? [stretch, back] : [stretch];
 	});
 }
@@ -76,10 +76,4 @@ function isOnRoute({ onRoute }: Pin) {
 
 function inOrder(sightings: Sighting[]) {
 	return sightings.toSorted((one, other) => Date.parse(one.time) - Date.parse(other.time));
-}
-
-/** On the clock it is written in. */
-function justAfter(time: string) {
-	const timeZone = time.slice(-'+00:00'.length);
-	return Temporal.Instant.from(time).add({ seconds: 1 }).toString({ timeZone });
 }

@@ -1,6 +1,6 @@
 /** Reads the Timeline of Google Maps, a file the phone exports itself. */
 import { z } from 'zod';
-import { localTime, Position, Time, Vehicle } from '#lib/trip/trip.ts';
+import { isBetween, localTime, Position, Time, Vehicle } from '#lib/trip/trip.ts';
 
 const MINUTE = 60 * 1000;
 
@@ -95,8 +95,4 @@ export function readTimeline(text: string, firstPhoto: string, lastPhoto: string
 /** Every time is written as the phone's own clock tells it once you are home again. */
 function timeThere(time: string, offset?: number) {
 	return offset === undefined ? time : localTime(Date.parse(time), offset * MINUTE);
-}
-
-function isBetween(time: string, from: string, until: string) {
-	return Date.parse(time) > Date.parse(from) && Date.parse(time) < Date.parse(until);
 }
