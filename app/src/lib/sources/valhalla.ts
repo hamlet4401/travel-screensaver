@@ -25,6 +25,9 @@ const Answer = z.object({
 	alternates: z.unknown().optional()
 });
 
+/** Questions wait for each other, also when two trips are made together. */
+let turn = Promise.resolve();
+
 /** Without a road that fits, or when the roads would cut it short, the path itself comes back. */
 export async function followRoads(path: Position[], costing: Travel): Promise<Position[]> {
 	const points = withoutDetours(path);
@@ -63,7 +66,8 @@ async function ask(question: string, body: object) {
 	return polyline.toGeoJSON(trip.legs[0].shape, PRECISION).coordinates as Position[];
 
 	async function send(pause: number) {
-		await setTimeout(pause);
+		turn = turn.then(() => setTimeout(pause));
+		await turn;
 		return request(WEBSITE, `${SERVER}/${question}`, {
 			method: 'POST',
 			headers: { 'user-agent': 'travel-screensaver' },
