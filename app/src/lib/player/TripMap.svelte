@@ -18,12 +18,12 @@
 	import type { Format } from '#lib/story/format.ts';
 	import type { Scene } from '#lib/story/scene.ts';
 	import Dots from './Dots.svelte';
-	import Route from './Route.svelte';
+	import Line from './Line.svelte';
 	import Beside from './scenes/Beside.svelte';
 	import Day from './scenes/Day.svelte';
 	import Move from './scenes/Move.svelte';
 	import Title from './scenes/Title.svelte';
-	import { createStyle } from './style.ts';
+	import { createStyle, EARLIER } from './style.ts';
 
 	type Props = {
 		scenes: Scene[];
@@ -52,7 +52,17 @@
 	type SourceError = ErrorEvent & { sourceId?: string; tile?: unknown };
 	const RETRY = 60 * 1000;
 
-	const travelled = $derived(scenes.slice(0, index).filter((scene) => scene.type === 'move'));
+	/** The ways that are behind you. Flights only while you fly, because from close by they make no sense. */
+	const travelled = $derived.by(() => {
+		const { route: current, by } = { route: undefined, by: undefined, ...scenes.at(index) };
+		const routes = scenes
+			.slice(0, index)
+			.filter((scene) => scene.type === 'move')
+			.filter((move) => move.route !== current && (by === 'plane' || move.by !== 'plane'))
+			.map(({ route }) => route);
+
+		return [...new Set(routes)];
+	});
 	/** Where the photos before and after this scene were taken. */
 	const photographed = $derived(
 		[scenes[index - 1], scenes[index + 1]]
@@ -87,7 +97,7 @@
 	onwebglcontextlost={() => location.reload()}
 >
 	{#if map}
-		<Route moves={travelled} />
+		<Line routes={travelled} color={EARLIER} width={6} />
 		<!-- In an each block, a scene that fades out keeps its own words. -->
 		{#each scenes.slice(index, index + 1) as scene (scene)}
 			{#if scene.type === 'title'}
@@ -98,7 +108,7 @@
 				<Move {scene} {part} {format} />
 				<Dots positions={photographed} />
 			{:else}
-				<Beside {scene} {part} {format} />
+				<Beside {scene} {format} />
 			{/if}
 		{/each}
 	{/if}

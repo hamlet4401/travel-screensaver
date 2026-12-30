@@ -60,16 +60,18 @@ test('starts a new day in the morning and not at midnight', () => {
 	]);
 });
 
-test('goes no further on foot than you can walk in that time', () => {
-	const [walk] = ofType(tell(), 'move');
+test('goes no further on foot to a photo than you can walk in that time', () => {
+	const [walk] = ofType(tell(photo('09:30', { position: [0.1, 0] })), 'move');
 
-	expect(walk.whole - walk.left).toBeCloseTo(6);
+	expect(walk.gone[1]).toBeCloseTo(3 / 11.1);
 });
 
-test('lets each move start where the one before it ended', () => {
-	const [walk, ride] = ofType(tell(), 'move');
+test('starts each way where the one before it ended', () => {
+	const [walk, ride] = trip.steps;
+	const steps = [walk, { ...ride, route: ride.route.slice(1) }];
+	const [, move] = ofType(tellStory({ ...trip, steps }, [], pace), 'move');
 
-	expect(ride.route[0]).toEqual(walk.route.at(-1));
+	expect(move.route[0]).toEqual([0.1, 0]);
 });
 
 test('stops a ride where a photo was taken', () => {
@@ -77,7 +79,7 @@ test('stops a ride where a photo was taken', () => {
 	const [, ride] = ofType(story, 'move');
 	const [shown] = ofType(story, 'media');
 
-	expect(ride.route.at(-1)?.[0]).toBeCloseTo(0.2);
+	expect(ride.gone[1]).toBeCloseTo(0.25);
 	expect(shown.position[0]).toBeCloseTo(0.2);
 });
 
@@ -86,7 +88,7 @@ test('goes the whole way of a ride that took no time', () => {
 	const steps = [start, { ...ride, from: end.from }, end];
 	const [, move] = ofType(tellStory({ ...trip, steps }, [], pace), 'move');
 
-	expect(move.route.at(-1)?.[0]).toBeCloseTo(0.5);
+	expect(move.gone).toEqual([0, 1]);
 });
 
 test('puts two portrait photos next to each other', () => {

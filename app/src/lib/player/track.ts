@@ -1,50 +1,49 @@
-/** Tells where you are on a route, and which way you go, when a part of it is behind you, from 0 to 1. */
+/** A way with its distances. A part of it is a number from 0, where it starts, to 1. */
 import { LngLat, MercatorCoordinate } from 'maplibre-gl';
 import type { Position } from '#lib/trip/trip.ts';
 
-export type Track = ReturnType<typeof trackOf>;
-
 export function trackOf(route: Position[]) {
-	// Measured on the flat map, because that is also how MapLibre draws a part of a line.
-	const points = route.map((position) => MercatorCoordinate.fromLngLat(position));
+	const points = route.map((position) => LngLat.convert(position));
 	const gone = [0];
-	for (const [index, { x, y }] of points.slice(1).entries()) {
-		gone.push(gone[index] + Math.hypot(x - points[index].x, y - points[index].y));
+	for (const [index, point] of points.slice(1).entries()) {
+		gone.push(gone[index] + points[index].distanceTo(point));
 	}
+	/** In metres. */
 	const length = gone[gone.length - 1];
 
-	return { length, kilometres: kilometresOf(route), at, course };
+	return { length, at, split };
 
 	function at(part: number): Position {
-		const distance = Math.min(Math.max(part, 0), 1) * length;
+		const distance = Math.max(part, 0) * length;
 		const next = gone.findIndex((far) => far > distance);
 		if (next < 0) return route[route.length - 1];
 
-		const [start, end] = [points[next - 1], points[next]];
+		const [[west, south], [east, north]] = [route[next - 1], route[next]];
 		const between = (distance - gone[next - 1]) / (gone[next] - gone[next - 1]);
-		return new MercatorCoordinate(
-			start.x + (end.x - start.x) * between,
-			start.y + (end.y - start.y) * between
-		)
-			.toLngLat()
-			.toArray();
+		return [west + (east - west) * between, south + (north - south) * between];
 	}
 
-	/** In degrees, clockwise from the north. */
-	function course(part: number) {
-		const [behind, ahead] = [part - 0.005, part + 0.005].map((step) =>
-			MercatorCoordinate.fromLngLat(at(step))
-		);
+	/** What is behind you, and what is still ahead. */
+	function split(part: number): [Position[], Position[]] {
+		const here = at(part);
+		const passed = gone.filter((far) => far < part * length).length;
 
-		return (Math.atan2(ahead.x - behind.x, behind.y - ahead.y) * 180) / Math.PI;
+		return [
+			[...route.slice(0, passed), here],
+			[here, ...route.slice(passed)]
+		];
 	}
 }
 
-function kilometresOf(route: Position[]) {
-	const points = route.map((position) => LngLat.convert(position));
-	const metres = points
-		.slice(1)
-		.reduce((total, point, index) => total + points[index].distanceTo(point), 0);
+/** The direction from one position to another, in degrees from the north. */
+export function courseOf(from: Position, to: Position) {
+	const [start, end] = [from, to].map((position) => MercatorCoordinate.fromLngLat(position));
 
-	return metres / 1000;
+	return (Math.atan2(end.x - start.x, start.y - end.y) * 180) / Math.PI;
+}
+
+export function middleOf(positions: Position[]): Position {
+	const [lng, lat] = positions.reduce((sum, [x, y]) => [sum[0] + x, sum[1] + y], [0, 0]);
+
+	return [lng / positions.length, lat / positions.length];
 }

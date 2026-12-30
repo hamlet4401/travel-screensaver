@@ -3,9 +3,10 @@
 	import type { Format } from '#lib/story/format.ts';
 	import type { DayScene } from '#lib/story/scene.ts';
 	import { overview, useCamera } from '../camera.svelte.ts';
-	import { useDaylight } from '../daylight.svelte.ts';
+	import { useLight } from '../daylight.svelte.ts';
 	import Dots from '../Dots.svelte';
 	import Label from '../Label.svelte';
+	import { isEvening } from '../sun.ts';
 
 	type Props = { scene: DayScene; part: number; format: Format };
 	let { scene, part, format }: Props = $props();
@@ -13,10 +14,7 @@
 	const shown = $derived(Math.ceil(2 * part * scene.places.length));
 
 	useCamera((screen) => overview(scene.area, screen));
-	useDaylight(
-		() => scene.from.utc,
-		() => scene.position
-	);
+	useLight(() => isEvening(scene.from.utc, scene.position));
 </script>
 
 <Dots positions={scene.places.slice(0, shown).map(({ position }) => position)} />

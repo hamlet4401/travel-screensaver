@@ -1,12 +1,11 @@
 <!-- @component Plays the scenes of a trip, one after the other. The arrow keys skip through them. -->
 <script lang="ts">
 	import type { Map } from 'maplibre-gl';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { sineInOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
 	import { createFormat } from '#lib/story/format.ts';
 	import type { Scene } from '#lib/story/scene.ts';
-	import { APPROACH } from './camera.svelte.ts';
 	import { isOnMap, loadImages, shareOf } from './photos.ts';
 	import Photos from './Photos.svelte';
 	import TripMap from './TripMap.svelte';
@@ -27,10 +26,16 @@
 	let devicePixelRatio = $state(1);
 	const scale = $derived(Math.min(innerWidth, innerHeight) / STAGE);
 
+	/** How long a scene waits for the map, in milliseconds. With a bad connection it starts without. */
+	const PATIENCE = 10_000;
+
 	let map = $state.raw<Map>();
+	let isReady = $state(false);
 	let index = $derived(start);
 	/** The scene on the map. Behind photos that is already the one where the story goes on. */
 	let onMap = $derived(findOnMap(start));
+	/** Before the first scene, and behind photos, nobody sees the map. */
+	const isHidden = $derived(!isReady || onMap > index);
 	/** The part of the screen where one photo makes way for the next. */
 	let shared = $state(0);
 
@@ -42,23 +47,33 @@
 
 	async function play(at: number) {
 		const scene = scenes[at];
-		const approach = isOnMap(scene) ? APPROACH : 0;
 		shared = Math.min(shareOf(scenes[index]), shareOf(scene));
 		index = at;
 		if (isOnMap(scene)) onMap = at;
+		void progress.set(0, { duration: 0 });
 		onplay(at);
 
 		const next = findReady(at + 1);
-		void progress.set(0, { duration: 0 });
-		await progress.set(1, {
-			delay: approach * 1000,
-			duration: (scene.seconds - approach) * 1000
-		});
+		if (scene.type !== 'media') await settle();
+		if (index !== at) return;
+		isReady = true;
+		await progress.set(1, { duration: scene.seconds * 1000 });
+		if (!isOnMap(scene)) await settle();
 
 		const following = await next;
 		if (index !== at) return;
 		if (following === undefined) onend();
 		else void play(following);
+	}
+
+	/** Until the camera stands still and the map is complete. */
+	async function settle() {
+		await tick();
+		map?.triggerRepaint();
+		await Promise.race([
+			map?.once('idle'),
+			new Promise((resolve) => setTimeout(resolve, PATIENCE))
+		]);
 	}
 
 	/** The first scene from here that can be shown. Photos that do not load are left out. */
@@ -99,16 +114,18 @@
 		style:height="{innerHeight / scale}px"
 		style:scale
 	>
-		<TripMap
-			bind:map
-			{scenes}
-			index={onMap}
-			{part}
-			{locale}
-			{format}
-			pixelRatio={devicePixelRatio * scale}
-			onready={() => void play(index)}
-		/>
+		<div class={['h-full', isHidden ? 'invisible opacity-0' : 'transition-opacity duration-1500']}>
+			<TripMap
+				bind:map
+				{scenes}
+				index={onMap}
+				{part}
+				{locale}
+				{format}
+				pixelRatio={devicePixelRatio * scale}
+				onready={() => void play(index)}
+			/>
+		</div>
 		<!-- In an each block, a scene that fades out keeps its own photos. -->
 		{#each scenes.slice(index, index + 1) as scene (scene)}
 			{#if scene.type === 'media'}

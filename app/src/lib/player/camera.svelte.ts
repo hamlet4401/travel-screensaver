@@ -1,45 +1,45 @@
 /** The views on the map. Every view tells where the camera is when a part of a scene is over, from 0 to 1. */
-import { MercatorCoordinate, type JumpToOptions } from 'maplibre-gl';
+import { MercatorCoordinate, type JumpToOptions, type LngLatLike } from 'maplibre-gl';
 import { getMapContext } from 'svelte-maplibre-gl';
 import type { Area } from '#lib/story/scene.ts';
 import type { Position } from '#lib/trip/trip.ts';
-import type { Track } from './track.ts';
+import { WORLD } from './journey.ts';
+import { courseOf } from './track.ts';
 
 type Screen = { width: number; height: number };
+type View = JumpToOptions & { center: LngLatLike; zoom: number; bearing: number };
 
-/** The time the camera takes to get to a new scene, in seconds. */
-export const APPROACH = 4;
+/** Closer than this, the area of a day is no overview any more. */
+const CLOSEST = 15;
 
-/** The time in which the map moves one screen height, in seconds. */
-const SCREEN_TIME = 45;
+/** How many degrees the camera looks at a way from the side. */
+const ASIDE = 30;
 
-/** How wide the whole world is at zoom 0, in pixels. */
-const WORLD = 512;
-
-const CLOSEST = 16.5;
-
-/** Where a plane takes off and lands. */
-export const RUNWAY = 9;
-
-/** Flies to where the view starts, and stays with it from there. */
-export function useCamera(view: (screen: Screen) => JumpToOptions) {
+/** Goes to where a scene starts, and stays with it from there. A view can look at what the bearing was before. */
+export function useCamera(view: (screen: Screen, before: number) => View) {
 	const { map } = getMapContext();
-	let arrived = false;
+	const before = map?.getBearing() ?? 0;
+	let isThere = false;
 
 	$effect(() => {
 		if (!map) return;
 
-		const { clientWidth: width, clientHeight: height } = map.getContainer();
-		const camera = view({ width, height });
-
-		if (arrived) map.jumpTo(camera);
-		else map.flyTo({ ...camera, duration: APPROACH * 1000 });
-		arrived = true;
+		const container = map.getContainer();
+		const { clientWidth: width, clientHeight: height } = container;
+		const camera = view({ width, height }, before);
+		if (isThere || !container.checkVisibility({ visibilityProperty: true })) {
+			map.jumpTo(camera);
+		} else {
+			const levels = Math.abs(camera.zoom - map.getZoom());
+			const degrees = Math.abs(turnOf(camera.bearing - before));
+			map.flyTo({ ...camera, duration: 1500 + 400 * levels + 10 * degrees });
+		}
+		isThere = true;
 	});
 }
 
 /** The world turns until the trip is in front, and comes closer. */
-export function fromSpace(area: Area, part: number, screen: Screen): JumpToOptions {
+export function fromSpace(area: Area, part: number, screen: Screen): View {
 	const camera = overview(area, screen);
 	const [lng, lat] = camera.center;
 	const width = 0.84 * Math.min(screen.width, screen.height);
@@ -62,48 +62,36 @@ export function overview(area: Area, { width, height }: Screen) {
 	);
 
 	return {
-		center: middleOf(area),
+		center: centerOf(area),
 		zoom: Math.min(Math.log2(fit / WORLD), CLOSEST),
 		bearing: 0,
 		pitch: 0,
-		padding: { left, right: 0 }
+		padding: { top: 0, bottom: 0, left, right: 0 }
 	};
 }
 
-/** Moves along with the traveller, from as high as the distance asks for. */
-export function follow(track: Track, part: number, seconds: number, { height }: Screen) {
-	const distance = (height * (seconds - APPROACH)) / SCREEN_TIME;
-	const zoom = Math.min(Math.log2(distance / (WORLD * track.length)), CLOSEST);
-	const nearby = [-0.08, -0.04, 0, 0.04, 0.08].map((step) => track.at(part + step));
-
+/** A spot from the side, flatter from close by. It is clear of the words and of a photo on the right half. */
+export function near(zoom: number, isBesidePhoto: boolean, { width, height }: Screen) {
 	return {
-		center: average(nearby),
 		zoom,
-		bearing: 10 * Math.sin(Math.PI * part),
-		pitch: between(20, 50, (zoom - 6) / 9),
-		padding: { left: 0, right: 0 }
+		pitch: between(38, 57, (zoom - 9) / 5),
+		padding: {
+			top: 260,
+			bottom: 0,
+			left: isBesidePhoto ? 0 : 0.3 * Math.max(width - height, 0),
+			right: isBesidePhoto ? width / 2 : 0
+		}
 	};
 }
 
-/** Follows a flight, from closer by when it takes off and lands. The part that is left goes from 1 to 0. */
-export function fly(track: Track, part: number, seconds: number, left: number, screen: Screen) {
-	const camera = follow(track, part, seconds, screen);
+/** The bearing to look along a way, a bit from the side where the camera has to turn the least. */
+export function along(route: Position[], before: number) {
+	const course = courseOf(route[0], route[route.length - 1]);
 
-	return { ...camera, zoom: between(camera.zoom, RUNWAY, (2 * left - 1) ** 4) };
+	return course - (turnOf(course - before) < 0 ? -ASIDE : ASIDE);
 }
 
-/** One spot in the middle of the left half. */
-export function beside(position: Position, part: number, { width }: Screen): JumpToOptions {
-	return {
-		center: position,
-		zoom: CLOSEST,
-		bearing: 10 * Math.sin(Math.PI * part),
-		pitch: 50,
-		padding: { left: 0, right: width / 2 }
-	};
-}
-
-export function middleOf(area: Area): Position {
+export function centerOf(area: Area): Position {
 	const [start, end] = cornersOf(area);
 
 	return new MercatorCoordinate((start.x + end.x) / 2, (start.y + end.y) / 2).toLngLat().toArray();
@@ -117,13 +105,9 @@ function cornersOf([west, south, east, north]: Area) {
 	];
 }
 
-function average(positions: Position[]): Position {
-	const [lng, lat] = positions.reduce((sum, position) => [
-		sum[0] + position[0],
-		sum[1] + position[1]
-	]);
-
-	return [lng / positions.length, lat / positions.length];
+/** The shortest way to turn, from -180 to 180 degrees. */
+function turnOf(degrees: number) {
+	return degrees - 360 * Math.round(degrees / 360);
 }
 
 function between(start: number, end: number, part: number) {

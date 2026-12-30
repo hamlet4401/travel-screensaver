@@ -12,21 +12,20 @@ import {
 import { takenBetween, type Media } from '#lib/trip/album.ts';
 import { eachOnce, endOf, type Position, type Trip } from '#lib/trip/trip.ts';
 import type { Area, MediaScene, Moment, MoveScene, Scene } from './scene.ts';
-import type { Pace } from './settings.ts';
+import { SHORTEST, type Pace } from './settings.ts';
 
-/** In kilometres, kilometres per hour, hours and seconds. */
+/** In kilometres, kilometres per hour and hours. */
 const SAME_SPOT = 0.1;
 const WALKING_SPEED = 6;
 const SAME_TIME = 1 / 6;
-const SHORTEST_RIDE = 15;
 
 const HOUR = 60 * 60 * 1000;
 const DAY_STARTS = { hours: 5 };
 
-/** A step with its length, until when it lasts, how it goes and where to, and what was photographed. */
+/** A step with how many kilometres it is, until when it lasts, how it goes and where to, and what was photographed. */
 type Step = Stretch & { shots: Shot[] };
 type Stretch = Trip['steps'][number] &
-	Pick<MoveScene, 'by' | 'place' | 'whole'> & { until: string };
+	Pick<MoveScene, 'by' | 'place'> & { whole: number; until: string };
 
 /** A photo or video with where it was taken, which is a guess when Google does not know. */
 type Shot = Media & { position: Position };
@@ -35,7 +34,7 @@ export function tellStory(trip: Trip, media: Media[], pace: Pace): Scene[] {
 	const steps = toSteps(trip, media);
 	const days = Map.groupBy(steps, ({ from }) => dayOf(from));
 
-	return closeGaps([
+	return [
 		{
 			type: 'title',
 			name: trip.name,
@@ -45,25 +44,16 @@ export function tellStory(trip: Trip, media: Media[], pace: Pace): Scene[] {
 			area: areaOf(steps)
 		},
 		...[...days.values()].flatMap((day) => tellDay(day, pace))
-	]);
+	];
 }
 
-/** Lets each move start where the one before it ended, so that the line on the map has no gaps. */
-function closeGaps(scenes: Scene[]): Scene[] {
+/** Each way starts where the one before it ended, so that the line on the map has no gaps. */
+function toSteps(trip: Trip, media: Media[]): Step[] {
 	let last: Position[] = [];
 
-	return scenes.map((scene) => {
-		if (scene.type !== 'move') return scene;
-
-		const route = [...last, ...scene.route];
-		last = route.slice(-1);
-		return { ...scene, route };
-	});
-}
-
-function toSteps(trip: Trip, media: Media[]): Step[] {
 	return trip.steps.map((step, index) => {
-		const route = routeOf(trip, index);
+		const route = [...last, ...routeOf(trip, index)];
+		last = route.slice(-1);
 		const stretch = {
 			by: 'foot' as const,
 			...step,
@@ -87,7 +77,8 @@ function routeOf({ steps }: Trip, index: number): Position[] {
 	if (step.type === 'ride') return step.route;
 
 	const onward = next?.type === 'ride' ? next.way : undefined;
-	return [...(step.way ?? []), ...step.route, ...(onward ?? [])];
+	const route = [...(step.way ?? []), ...step.route, ...(onward ?? [])];
+	return route.length > 0 ? route : [step.position];
 }
 
 function tellDay(steps: Step[], pace: Pace): Scene[] {
@@ -96,7 +87,7 @@ function tellDay(steps: Step[], pace: Pace): Scene[] {
 			type: 'day',
 			from: momentOf(steps[0].from),
 			seconds: pace.day,
-			position: startOf(steps[0]),
+			position: steps[0].route[0],
 			places: eachOnce(steps.filter((step) => step.type === 'stop')),
 			area: areaOf(steps)
 		},
@@ -113,7 +104,7 @@ function tellStep(step: Step, pace: Pace): Scene[] {
 	for (const shots of toGroups(step)) {
 		const [{ taken, position }] = shots;
 		moveOn(taken, position);
-		scenes.push(...toScreens(shots, step, pace));
+		scenes.push(...toScreens(shots, step, gone, pace));
 		time = shots[shots.length - 1].taken;
 	}
 	moveOn(step.until);
@@ -130,12 +121,13 @@ function tellStep(step: Step, pace: Pace): Scene[] {
 	}
 }
 
-/** How many kilometres of the route are behind you by then, on foot no further than you can walk. */
+/** How many kilometres are behind you by then. On foot you come as close to the position as you can walk. */
 function goneBy(step: Step, gone: number, [from, until]: [string, string], position?: Position) {
 	if (step.type === 'ride') return step.whole * passed(step.from, until, step.until);
+	if (!position) return step.whole;
 
 	const furthest = Math.min(step.whole, gone + WALKING_SPEED * hours(from, until));
-	if (!position || furthest - gone < SAME_SPOT) return furthest;
+	if (furthest - gone < SAME_SPOT) return furthest;
 
 	const ahead = lineSliceAlong(lineString(step.route), gone, furthest);
 	return gone + nearestPointOnLine(ahead, position).properties.totalDistance;
@@ -149,35 +141,22 @@ function toMove(
 ): MoveScene {
 	return {
 		type: 'move',
-		by: step.by,
-		place: step.place,
+		...onTheWay(step, start, end),
 		from: momentOf(from),
 		until: momentOf(until),
-		seconds: secondsFor(step, end - start, pace),
-		route: between(step, start, end),
-		whole: step.whole,
-		left: step.whole - end
+		seconds: secondsFor(step, end - start, pace)
 	};
 }
 
-function startOf(step: Step): Position {
-	return between(step, 0, 0)[0];
-}
-
-function between(step: Step, start: number, end: number): Position[] {
-	if (step.type === 'stop' && step.route.length < 2) return [step.route[0] ?? step.position];
-
-	const line = lineString(step.route);
-	return end > start
-		? (lineSliceAlong(line, start, end).geometry.coordinates as Position[])
-		: [along(line, start).geometry.coordinates as Position];
+function onTheWay({ by, place, route, whole }: Step, start: number, end: number) {
+	return { by, place, route, gone: [start / (whole || 1), end / (whole || 1)] as [number, number] };
 }
 
 function secondsFor(step: Step, gone: number, pace: Pace) {
 	if (step.type === 'stop') return pace.walk;
 
 	const seconds = step.by === 'plane' ? pace.flight : pace.ride;
-	return Math.max(SHORTEST_RIDE, (seconds * gone) / (step.whole || 1));
+	return Math.max(SHORTEST, (seconds * gone) / (step.whole || 1));
 }
 
 /** On the way it follows from the time, at a stop the photo itself or the one next to it knows. */
@@ -216,7 +195,7 @@ function toGroups({ type, shots }: Step) {
 	return groups;
 }
 
-function toScreens(shots: Shot[], { by, place }: Step, pace: Pace): MediaScene[] {
+function toScreens(shots: Shot[], step: Step, gone: number, pace: Pace): MediaScene[] {
 	const screens: Shot[][] = [];
 	for (const shot of shots) {
 		const last = screens.at(-1);
@@ -228,8 +207,7 @@ function toScreens(shots: Shot[], { by, place }: Step, pace: Pace): MediaScene[]
 		const [{ taken, position, seconds }] = media;
 		return {
 			type: 'media',
-			by,
-			place,
+			...onTheWay(step, gone, gone),
 			position,
 			media,
 			from: momentOf(taken),

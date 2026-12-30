@@ -12,10 +12,10 @@ import type {
 export const HOUSES = 'house-shadows';
 export const NAMES = 'water-names';
 
-/** The colours of a route: where you have been, where you are going and the edge around both. */
-export const TRAVELLED = byLight('#2138c8', '#5b78ff');
-export const AHEAD = byLight('#ffffff', '#c3c9cd');
-export const EDGE = byLight('#ffffff', '#1b2329');
+/** The colours of a way with the edge around it: earlier ones, and the one you are on, behind you and ahead. */
+export const EARLIER = { line: byLight('#8b98dd', '#4a5fb8'), edge: byLight('#ffffff', '#1b2329') };
+export const BEHIND = { line: byLight('#2138c8', '#5b78ff'), edge: byLight('#ffffff', '#1b2329') };
+export const AHEAD = { line: byLight('#ffffff', '#c3c9cd'), edge: byLight('#a09d97', '#2b343a') };
 
 export const FONT = 'Albert Sans';
 

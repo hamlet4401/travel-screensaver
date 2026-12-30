@@ -13,8 +13,15 @@ type Timed = { from: Moment; seconds: number };
 /** You stay at the position while the scene lasts. */
 type Still = Timed & { position: Position };
 
-/** How you go, and where to. On foot you are there already. Without a place the trip ends on the way. */
-type Going = { by: Vehicle | 'foot'; place?: string };
+type OnTheWay = {
+	by: Vehicle | 'foot';
+	/** Where you go to, on foot you are there already. Without it the trip ends on the way. */
+	place?: string;
+	/** The whole way. All scenes that take place on it have the same one. */
+	route: Position[];
+	/** Which part of it is behind you when the scene starts and when it ends, from 0 to 1. */
+	gone: [number, number];
+};
 
 export type TitleScene = Timed & {
 	type: 'title';
@@ -26,17 +33,9 @@ export type TitleScene = Timed & {
 export type DayScene = Still & { type: 'day'; places: Place[]; area: Area };
 
 /** While you move, the clock runs. A route without length is staying where you are. */
-export type MoveScene = Timed &
-	Going & {
-		type: 'move';
-		until: Moment;
-		route: Position[];
-		/** How many kilometres the whole way is, and how many of them are left when it ends. */
-		whole: number;
-		left: number;
-	};
+export type MoveScene = Timed & OnTheWay & { type: 'move'; until: Moment };
 
 /** One photo or video, or two portrait photos next to each other. */
-export type MediaScene = Still & Going & { type: 'media'; media: Media[] };
+export type MediaScene = Still & OnTheWay & { type: 'media'; media: Media[] };
 
 export type Scene = TitleScene | DayScene | MoveScene | MediaScene;

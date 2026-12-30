@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { CircleLayer, GeoJSONSource, SymbolLayer } from 'svelte-maplibre-gl';
 	import type { Position } from '#lib/trip/trip.ts';
-	import { FONT, NAMES, TRAVELLED } from './style.ts';
+	import { BEHIND, FONT, NAMES } from './style.ts';
 
 	type Props = { positions: Position[] };
 	let { positions }: Props = $props();
@@ -14,7 +14,7 @@
 	<CircleLayer
 		beforeId={NAMES}
 		paint={{
-			'circle-color': TRAVELLED,
+			'circle-color': BEHIND.line,
 			'circle-radius': 10,
 			'circle-stroke-color': 'white',
 			'circle-stroke-width': 5
