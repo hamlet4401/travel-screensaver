@@ -84,6 +84,13 @@ test('the name of another place moves the stop there', async () => {
 	expect(steps[2]).toMatchObject(MARKET);
 });
 
+test('a place is where the map says, also after it moved there', async () => {
+	const moved: Place = { ...HARBOUR, position: [0, 0.01] };
+	const { steps } = await rename({ ...trip, places: [moved] }, at('09:00'), 'Harbour');
+
+	expect(steps[0]).toMatchObject(moved);
+});
+
 describe('a stop that starts together with a ride', () => {
 	const steps = trip.steps.with(0, { type: 'stop', ...HARBOUR, from: at('10:00'), route: [] });
 

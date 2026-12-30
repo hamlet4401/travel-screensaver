@@ -70,9 +70,9 @@ export function endOf({ steps, until }: Trip, index: number) {
 	return steps[index + 1]?.from ?? until;
 }
 
-/** Every place where you can have been: those of the steps and those of the map. */
+/** Every place where you can have been: those of the map, and those of the steps that are not on it. */
 export function placesOf({ steps, places }: Trip) {
-	return eachOnce([...steps.filter((step) => step.type === 'stop'), ...places]);
+	return eachOnce([...places, ...steps.filter((step) => step.type === 'stop')]);
 }
 
 export function eachOnce(places: Place[]): Place[] {
