@@ -19,7 +19,7 @@
 <Form
 	action="?/add"
 	onsaved={onclose}
-	class="sticky bottom-4 grid gap-4 rounded-xl border border-line bg-panel p-4"
+	class="sticky bottom-4 grid max-h-[50dvh] gap-4 overflow-y-auto rounded-xl border border-line bg-panel p-4"
 >
 	<p>Duid de eerste en de laatste foto aan die je daar nam, of vul de tijd zelf in.</p>
 	<div class="grid gap-4 sm:grid-cols-2">
