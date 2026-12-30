@@ -12,9 +12,6 @@ const PAUSE_BETWEEN_REQUESTS = 1000;
 const PAUSE_AFTER_REFUSAL = 5000;
 const PRECISION = 6;
 
-/** A GPS error sends the path this much further than the straight way, in times and in kilometres. */
-const DETOUR = { times: 2.5, extra: 0.3 };
-
 /** In kilometres. A match skips the first and the last points when they are too far from a road. */
 const LOOSE_END = 1;
 
@@ -30,18 +27,17 @@ let turn = Promise.resolve();
 
 /** Without a road that fits, or when the roads would cut it short, the path itself comes back. */
 export async function followRoads(path: Position[], costing: Travel): Promise<Position[]> {
-	const points = withoutDetours(path);
-	const [start, end] = [points[0], points[points.length - 1]];
+	const [start, end] = [path[0], path[path.length - 1]];
 
 	const matched = await ask('trace_route', {
-		shape: points.map(([lon, lat]) => ({ lon, lat, type: 'via' })),
+		shape: path.map(([lon, lat]) => ({ lon, lat, type: 'via' })),
 		costing,
 		shape_match: 'map_snap',
 		trace_options: { search_radius: 100, gps_accuracy: 50, breakage_distance: 10000 }
 	});
 	if (!matched) {
 		const way = await route(start, end);
-		return way && kilometres(way) >= kilometres(points) ? way : points;
+		return way && kilometres(way) >= kilometres(path) ? way : path;
 	}
 
 	const [first, last] = [matched[0], matched[matched.length - 1]];
@@ -78,19 +74,4 @@ async function ask(question: string, body: object) {
 
 function kilometres(route: Position[]) {
 	return length(lineString(route));
-}
-
-function withoutDetours(path: Position[]) {
-	const kept: Position[] = [];
-	path.forEach((point, index) => {
-		const before = kept.at(-1);
-		const after = path[index + 1];
-		if (before && after) {
-			const straight = distance(before, after);
-			const along = distance(before, point) + distance(point, after);
-			if (along > DETOUR.times * straight && along - straight > DETOUR.extra) return;
-		}
-		kept.push(point);
-	});
-	return kept;
 }

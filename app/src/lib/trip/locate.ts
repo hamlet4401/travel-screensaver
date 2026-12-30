@@ -9,6 +9,9 @@ import { addSeconds, type Position, type Vehicle } from './trip.ts';
 const AT_PIN = 0.075;
 const AROUND_PIN = 1;
 
+/** A GPS error sends the path this much further than the straight way, in times and in kilometres. */
+const DETOUR = { times: 2.5, extra: 0.3 };
+
 /** When nothing shows that you were still there, you went back to where the visit is. */
 const GONE = 15 * 60 * 1000;
 
@@ -21,14 +24,29 @@ export function locate({ type, path }: Period, pins: Pin[], media: Media[]): Str
 	const photos = takenBetween(media, path[0].time, path[path.length - 1].time).flatMap(
 		({ taken, position }) => (position ? [{ time: taken, position }] : [])
 	);
-	return type === 'visit' ? locateVisit(path, photos, pins) : locateWalk(path, photos, pins);
-}
+	if (type === 'visit') return locateVisit(path, photos, pins);
 
-function locateWalk(path: Sighting[], photos: Sighting[], pins: Pin[]): Stretch[] {
-	return inOrder([...path, ...photos]).map((sighting) => ({
+	return withoutDetours(inOrder([...path, ...photos]), media).map((sighting) => ({
 		pin: nearest(sighting.position, pins.filter(isOnRoute), AROUND_PIN),
 		path: [sighting]
 	}));
+}
+
+/** Leaves out where the phone was wrong, but a photo always counts. */
+export function withoutDetours(path: Sighting[], media: Media[]) {
+	const kept: Sighting[] = [];
+	path.forEach((sighting, index) => {
+		const far = ({ position }: Sighting) => distance(position, sighting.position);
+		const [before, after] = [kept.at(-1), path.slice(index + 1).find((next) => far(next) > 0)];
+		const isPhoto = media.some(({ taken }) => taken === sighting.time);
+		if (before && after && !isPhoto) {
+			const straight = distance(before.position, after.position);
+			const [to, on] = [far(before), far(after)];
+			if (to + on > DETOUR.times * straight && to + on - straight > DETOUR.extra) return;
+		}
+		kept.push(sighting);
+	});
+	return kept;
 }
 
 /** A visit has one place, but a photo or a point of the Timeline can show that you were at another pin. */

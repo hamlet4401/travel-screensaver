@@ -4,7 +4,7 @@ import type { Pin } from '#lib/sources/google-my-maps.ts';
 import type { Period } from '#lib/sources/google-timeline.ts';
 import { takenBetween, type Album, type Media } from './album.ts';
 import { connect } from './connect.ts';
-import { locate, type Stretch } from './locate.ts';
+import { locate, withoutDetours, type Stretch } from './locate.ts';
 import { rideRoute, walkRoute } from './route.ts';
 import type { Step, Trip } from './trip.ts';
 
@@ -27,7 +27,7 @@ export async function importTrip(
 		album,
 		map,
 		places: pins.map(({ name, position }) => ({ name, position })),
-		steps: await toSteps(stretches),
+		steps: await toSteps(stretches, media),
 		until: stretches[stretches.length - 1].path.at(-1)!.time
 	});
 }
@@ -75,11 +75,11 @@ function isPassingBy(stretches: Stretch[], index: number, media: Media[]) {
 }
 
 /** Each step starts where the one before ended. */
-async function toSteps(stretches: Stretch[]) {
+async function toSteps(stretches: Stretch[], media: Media[]) {
 	const steps: Step[] = [];
 	for (const [index, { by, pin, path }] of stretches.entries()) {
 		const start = stretches[index - 1]?.path.slice(-1) ?? [];
-		const positions = [...start, ...path].map(({ position }) => position);
+		const positions = withoutDetours([...start, ...path], media).map(({ position }) => position);
 		const from = path[0].time;
 
 		if (by) steps.push({ type: 'ride', by, from, route: await rideRoute(by, positions) });
