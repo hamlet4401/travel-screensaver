@@ -10,7 +10,7 @@ import { Trip } from '#lib/trip/trip.ts';
 const TRIPS = join(DATA_FOLDER, 'trips');
 const SETTINGS = join(DATA_FOLDER, 'settings.json');
 
-const changing = new Map<string, Promise<void>>();
+const changing = new Map<string, Promise<unknown>>();
 
 /** The names of the files, which are also the addresses of the trips. */
 export async function listTrips() {
@@ -30,24 +30,28 @@ export async function readTrip(id: string) {
 	return Trip.parse(await readJson(fileOf(id)));
 }
 
-export async function addTrip(trip: Trip) {
+/** Gives the name of its file back. */
+export function addTrip(trip: Trip) {
 	const id = toId(trip);
-	if (existsSync(fileOf(id))) error(409, `De reis ${id} staat er al. Verwijder die eerst.`);
+	return inTurn(fileOf(id), async () => {
+		if (existsSync(fileOf(id))) error(409, `De reis ${id} staat er al. Verwijder die eerst.`);
 
-	await saveTrip(id, trip);
-	return id;
-}
-
-export function saveTrip(id: string, trip: Trip) {
-	return saveJson(fileOf(id), Trip.parse(trip));
+		await saveTrip(id, trip);
+		return id;
+	});
 }
 
 export function changeTrip(id: string, change: (trip: Trip) => Trip | Promise<Trip>) {
 	return inTurn(fileOf(id), async () => saveTrip(id, await change(await readTrip(id))));
 }
 
+/** Gives the trip back, because there is more to forget than its file. */
 export function removeTrip(id: string) {
-	return rm(fileOf(id));
+	return inTurn(fileOf(id), async () => {
+		const trip = await readTrip(id);
+		await rm(fileOf(id));
+		return trip;
+	});
 }
 
 export async function readSettings() {
@@ -72,11 +76,15 @@ export async function saveJson(path: string, content: unknown) {
 }
 
 /** One change of a file after the other, so that none gets lost. */
-function inTurn(path: string, change: () => Promise<void>) {
+function inTurn<T>(path: string, change: () => Promise<T>) {
 	const last = changing.get(path) ?? Promise.resolve();
 	const changed = last.catch(() => {}).then(change);
 	changing.set(path, changed);
 	return changed;
+}
+
+function saveTrip(id: string, trip: Trip) {
+	return saveJson(fileOf(id), Trip.parse(trip));
 }
 
 function fileOf(id: string) {

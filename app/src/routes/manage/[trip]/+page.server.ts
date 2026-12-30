@@ -95,8 +95,7 @@ export const actions: Actions = {
 	},
 
 	async remove({ params }) {
-		const { album } = await readTrip(params.trip);
-		await removeTrip(params.trip);
+		const { album } = await removeTrip(params.trip);
 		await forgetAlbum(album);
 		redirect(303, resolve('/manage'));
 	}
