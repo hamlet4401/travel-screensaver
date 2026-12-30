@@ -8,19 +8,22 @@
 	type Props = HTMLFormAttributes & {
 		/** Changes what is sent, or gives the reason why that is not possible. */
 		prepare?: (formData: FormData) => Promise<string | undefined>;
+		/** What went wrong earlier. It stays until something newer goes wrong. */
+		lastProblem?: string;
 		onsaved?: () => void;
 		onfailed?: () => void;
 		children: Snippet;
 	};
-	let { prepare, onsaved, onfailed, children, ...rest }: Props = $props();
+	let { prepare, lastProblem, onsaved, onfailed, children, ...rest }: Props = $props();
 
 	let isBusy = $state(false);
-	let problem = $state<string>();
+	let problem = $derived(lastProblem);
 
 	const submit: SubmitFunction = async ({ formData, cancel }) => {
 		if (isBusy) return cancel();
 
 		isBusy = true;
+		problem = undefined;
 		problem = await prepare?.(formData);
 		if (problem) {
 			isBusy = false;
@@ -28,9 +31,11 @@
 		}
 
 		return async ({ result, formElement }) => {
-			// A redirect counts from this page, so whoever left it meanwhile only gets fresh data.
+			// Whoever left this page meanwhile stays where they are.
+			if (!formElement.isConnected) return refreshAll();
+			if (result.type === 'redirect') return applyAction(result);
+
 			if (result.type === 'error') problem = result.error.message;
-			else if (result.type === 'redirect' && formElement.isConnected) await applyAction(result);
 			else await refreshAll();
 
 			isBusy = false;

@@ -38,23 +38,26 @@
 <div class="grid gap-1">
 	<h1 class="text-3xl font-bold text-balance">{data.name}</h1>
 	<p class="text-quiet">{data.days}, {data.count} foto’s en video’s</p>
-	{#if data.problem}
-		<p role="alert" class="text-alarm">{data.problem}</p>
-	{/if}
 </div>
 
 {#if data.isBusy}
 	<div class="grid gap-4">
 		<p tabindex="-1" {@attach (text: HTMLElement) => text.focus()}>
 			De reis wordt gemaakt. Dat duurt een minuut of langer, en dan opent ze vanzelf. Je hoeft er
-			niet bij te blijven, straks staat ze ook in de lijst.
+			niet bij te blijven: als het lukt, staat ze straks ook in de lijst.
 		</p>
 		<progress aria-label="De reis wordt gemaakt" class="w-full accent-accent"></progress>
 		<Button href={resolve('/manage')}>Alle reizen</Button>
 	</div>
 {/if}
 
-<Form prepare={keepDays} hidden={data.isBusy} enctype="multipart/form-data" class="grid gap-6">
+<Form
+	prepare={keepDays}
+	lastProblem={data.problem}
+	hidden={data.isBusy}
+	enctype="multipart/form-data"
+	class="grid gap-6"
+>
 	<Field
 		label="Kaart"
 		hint="De link van je kaart in Google My Maps. Zet bij Delen aan dat iedereen met de link ze mag bekijken."
