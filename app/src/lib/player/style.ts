@@ -31,7 +31,7 @@ const NAME_SIZE = 30;
 const NAMED = 3;
 
 /** How long the map takes to go from day to evening, in milliseconds. */
-const DUSK = 2000;
+export const DUSK = 2000;
 
 const COLORS = {
 	land: byLight('#e6e3dd', '#4e555b'),

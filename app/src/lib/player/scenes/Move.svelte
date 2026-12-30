@@ -28,9 +28,15 @@
 		bearing:
 			scene.by === 'foot' ? before + 10 * Math.sin(Math.PI * part) : along(scene.route, before)
 	}));
-	useLight(() => isEvening(moment.utc, spot.position));
+	const light = useLight(() => isEvening(moment.utc, spot.position));
 </script>
 
 <Way {scene} gone={journey.at(drawn).gone} />
-<Traveller by={scene.by} position={spot.position} course={spot.course} />
+<Traveller
+	by={journey.track.length ? scene.by : 'still'}
+	position={spot.position}
+	course={spot.course}
+	height={spot.height}
+	evening={light.current}
+/>
 <Caption {scene} {moment} {format} />

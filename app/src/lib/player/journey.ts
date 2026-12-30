@@ -13,6 +13,9 @@ export const WORLD = 512;
 const CLOSEST = { plane: 9, foot: 16.9 };
 const CLOSEST_RIDE = 16.3;
 
+/** How high a plane gets above the map, in pixels. */
+const CRUISING_HEIGHT = 75;
+
 /** The longer this is, the lower the camera stays on the way. In pixels, as the two below. */
 const SPAN = 1350;
 /** How far the camera and the traveller look around for where the way goes, so that they do not shake. */
@@ -52,6 +55,7 @@ export function journeyOf({ by, route, gone }: MoveScene | MediaScene) {
 			gone,
 			position,
 			course: courseOf(around(-TRAVELLER_REACH), around(TRAVELLER_REACH)),
+			height: by === 'plane' ? CRUISING_HEIGHT * climbed(gone) : 0,
 			center: middleOf(nearby),
 			zoom
 		};
@@ -62,6 +66,11 @@ export function journeyOf({ by, route, gone }: MoveScene | MediaScene) {
 		const share = (gone - start) / (end - start || 1);
 		return Math.atanh((2 * share - 1) * Math.tanh(rise)) / rise;
 	}
+}
+
+/** Fast at the start, long at the top, and down again in the same way. From 0 to 1. */
+function climbed(gone: number) {
+	return Math.sqrt(Math.max(4 * gone * (1 - gone), 0));
 }
 
 /** How many pixels a metre is. */

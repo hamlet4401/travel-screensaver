@@ -2,6 +2,7 @@
 import { MercatorCoordinate, type JumpToOptions, type LngLatLike, type Map } from 'maplibre-gl';
 import { untrack } from 'svelte';
 import { getMapContext } from 'svelte-maplibre-gl';
+import { createSubscriber } from 'svelte/reactivity';
 import type { Area } from '#lib/story/scene.ts';
 import type { Position } from '#lib/trip/trip.ts';
 import { WORLD } from './journey.ts';
@@ -33,6 +34,26 @@ export function useCamera(view: (screen: Screen, before: number) => View) {
 		untrack(() => (isThere || !isVisible ? goAlong(map, camera) : flyTo(map, camera)));
 		isThere = true;
 	});
+}
+
+/** How the map is turned and tilted, also while it moves. In degrees. */
+export function useAngles() {
+	const { map } = getMapContext();
+	const follow = createSubscriber((update) => {
+		const moves = map?.on('move', update);
+		return () => moves?.unsubscribe();
+	});
+
+	return {
+		get bearing() {
+			follow();
+			return map?.getBearing() ?? 0;
+		},
+		get pitch() {
+			follow();
+			return map?.getPitch() ?? 0;
+		}
+	};
 }
 
 /** Draws the map at once, so that it never lags behind what stands on it. */
