@@ -33,7 +33,8 @@ const Kml = z.object({
 export async function readMap(link: string) {
 	const id = new URL(link).searchParams.get('mid');
 	const response = await request(WEBSITE, `https://www.google.com/maps/d/kml?forcekml=1&mid=${id}`);
-	if (!response.ok) {
+	const isMap = response.headers.get('Content-Type')?.includes('xml');
+	if (!isMap) {
 		error(400, `${WEBSITE} toont deze kaart niet. Klopt de link en mag iedereen haar bekijken?`);
 	}
 
