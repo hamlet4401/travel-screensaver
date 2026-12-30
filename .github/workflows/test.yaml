@@ -1,0 +1,49 @@
+name: Test
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Code
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .tool-versions
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npm test
+      - uses: frenck/action-app-linter@v2.21
+        with:
+          path: app
+
+  app:
+    name: App on ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --check app
+      - run: docker build --tag app app
+      - name: Start on the network of Home Assistant
+        run: |
+          docker network create --subnet 172.30.32.0/23 hassio
+          docker run --detach --name app --network hassio --ip 172.30.33.1 app
+          timeout 60 sh -c 'until docker inspect --format "{{.State.Health.Status}}" app | grep -x healthy; do sleep 1; done'
+      - name: Let only Home Assistant manage the trips
+        run: |
+          manage_from() { docker run --rm --network hassio --ip "$1" app wget -q --spider http://app:8099/manage; }
+          manage_from 172.30.32.2
+          if manage_from 172.30.32.3; then exit 1; fi
