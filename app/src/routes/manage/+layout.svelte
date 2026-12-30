@@ -15,11 +15,3 @@
 >
 	{@render children()}
 </main>
-
-<style>
-	:global(:root) {
-		color-scheme: light dark;
-		background: var(--color-page);
-		color: var(--color-ink);
-	}
-</style>
