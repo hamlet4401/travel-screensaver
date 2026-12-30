@@ -17,9 +17,9 @@ export type Pin = Place & { onRoute: boolean };
 
 const Placemark = z.object({
 	name: z.string(),
+	description: z.string().optional(),
 	Point: z.object({ coordinates: z.string() }).optional(),
-	LineString: z.unknown().optional(),
-	ExtendedData: z.unknown().optional()
+	LineString: z.unknown().optional()
 });
 
 const Kml = z.object({
@@ -49,11 +49,12 @@ export function toPins(kml: string) {
 
 	const pins: Pin[] = [];
 	for (const { Placemark: placemarks } of layers) {
-		const onRoute = placemarks.some(({ LineString }) => LineString);
+		const onlyPhotos = placemarks.every(({ description }) => description?.includes('<img'));
+		if (onlyPhotos) continue;
 
-		for (const { name, Point, ExtendedData } of placemarks) {
-			const isPhoto = Boolean(ExtendedData);
-			if (!Point || isPhoto) continue;
+		const onRoute = placemarks.some(({ LineString }) => LineString);
+		for (const { name, Point } of placemarks) {
+			if (!Point) continue;
 
 			const pin = { name: shortName(name), position: toPosition(Point.coordinates), onRoute };
 			const known = pins.find((other) => isSamePlace(other, pin));

@@ -22,6 +22,7 @@ test('reads each place once, by its own name and without the photos', () => {
 				<Folder>
 					<Placemark>
 						<name>Cafe</name>
+						<description><![CDATA[<img src="photo" /><br>Good cake]]></description>
 						<Point><coordinates>5,6,0</coordinates></Point>
 					</Placemark>
 					<Placemark>
@@ -36,9 +37,11 @@ test('reads each place once, by its own name and without the photos', () => {
 						<name>Cafe</name>
 						<Point><coordinates>3,4.1,0</coordinates></Point>
 					</Placemark>
+				</Folder>
+				<Folder>
 					<Placemark>
-						<name>IMG_1234.jpg</name>
-						<ExtendedData><Data name="gx_media_links"><value>photo</value></Data></ExtendedData>
+						<name>15 Harbour Street</name>
+						<description><![CDATA[<img src="photo" />]]></description>
 						<Point><coordinates>7,8,0</coordinates></Point>
 					</Placemark>
 				</Folder>
