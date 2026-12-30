@@ -12,7 +12,7 @@ You need three things from Google:
 
 Paste the link of the album, and the app asks for the rest. Making a trip takes a minute or longer.
 
-Then go through it once with **Verbeter**: add the places that the Timeline missed, and correct a name, a time or a way of travelling.
+Then go through it once with **Verbeter**: add the places that the Timeline missed, correct a name or a way of travelling, and leave out where you never were.
 
 New photos in the album come along by themselves. The app looks for them when the trip starts, at most once a day, and shows them the next time.
 
@@ -30,6 +30,7 @@ The trips and the settings are in the app, and so in the backups of Home Assista
 
 - Google has no official way to read a shared album. If it changes something there, new photos and new trips may have to wait for an update of this app.
 - The Timeline of an iPhone cannot be read.
+- A layer of the map in which every place has a photo stays out, because that is how My Maps imports photos.
 - A screen shows a correction the next time the trip starts.
 - A ride that you change to a plane loses its recorded route. If you change it back, it follows the roads between the two stops.
 - A flight over the date line is not drawn right.
