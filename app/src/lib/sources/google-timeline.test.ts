@@ -81,6 +81,6 @@ function at(time: string, day = 5) {
 }
 
 /** A visit with a level is a part of another one, such as a shop in a mall. */
-function visit(latLng: string, hierarchyLevel = 0) {
+function visit(latLng: string, hierarchyLevel?: number) {
 	return { hierarchyLevel, topCandidate: { placeLocation: { latLng } } };
 }

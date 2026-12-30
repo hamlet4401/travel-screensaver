@@ -45,7 +45,10 @@ const Timeline = z.object({
 			endTime: Time,
 			endTimeTimezoneUtcOffsetMinutes: z.number().optional(),
 			visit: z
-				.object({ hierarchyLevel: z.number(), topCandidate: z.object({ placeLocation: Place }) })
+				.object({
+					hierarchyLevel: z.number().default(0),
+					topCandidate: z.object({ placeLocation: Place })
+				})
 				.optional(),
 			activity: z
 				.object({ start: Place, end: Place, topCandidate: z.object({ type: z.string() }) })
