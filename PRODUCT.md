@@ -12,12 +12,12 @@ The couple who made the trips, at home. Others may follow if it turns out well; 
 
 ## Product Purpose
 
-To think back to a trip: that you were there and did that. It is meant to be enjoyed over a long time, not to be a quick slideshow.
+To relive a trip as if you were there again. It is meant to be enjoyed over a long time, not to be a quick slideshow.
 
 ## Operating Context
 
 - Runs by itself on a TV all day, trip after trip, and later perhaps on other screens in the house. Nobody touches it.
-- A trip is made out of what they already have: a shared Google Photos album, a Google My Maps map and the Timeline of a phone.
+- A trip is made out of what they already have: a shared Google Photos album, a Google My Maps map, and the Timeline of a phone if there is one.
 - In Home Assistant you add a trip, correct it, choose which trips play and how long everything stays on the screen. That is done now and then, on a computer or a phone.
 
 ## Capabilities and Constraints
@@ -34,5 +34,6 @@ Like Polarsteps: you see the flight and the way you went, with the photos of eac
 ## Product Principles
 
 1. What Google already knows is not asked again.
-2. Rather calm than fast.
-3. The parts stand apart, so that the animation can be redone on its own.
+2. As it really was: rather a place that is missing than a wrong one, because you can add it.
+3. Calm, but it never drags.
+4. The parts stand apart, so that the animation can be redone on its own.
