@@ -12,7 +12,7 @@ import {
 import { takenBetween, type Media } from '#lib/trip/album.ts';
 import { eachOnce, endOf, type Position, type Trip } from '#lib/trip/trip.ts';
 import type { Area, MediaScene, Moment, MoveScene, Scene } from './scene.ts';
-import { SHORTEST, type Pace } from './settings.ts';
+import { SHORTEST, type Tempo } from './settings.ts';
 import { smooth } from './smooth.ts';
 
 /** In kilometres, kilometres per hour and hours. */
@@ -31,7 +31,7 @@ type Stretch = Trip['steps'][number] &
 /** A photo or video with where it was taken, which is a guess when Google does not know. */
 type Shot = Media & { position: Position };
 
-export function tellStory(trip: Trip, media: Media[], pace: Pace): Scene[] {
+export function tellStory(trip: Trip, media: Media[], tempo: Tempo): Scene[] {
 	const steps = toSteps(trip, media);
 	const days = Map.groupBy(steps, ({ from }) => dayOf(from));
 
@@ -41,10 +41,10 @@ export function tellStory(trip: Trip, media: Media[], pace: Pace): Scene[] {
 			name: trip.name,
 			from: momentOf(trip.steps[0].from),
 			until: momentOf(trip.until),
-			seconds: pace.title,
+			seconds: tempo.title,
 			area: areaOf(steps)
 		},
-		...[...days.values()].flatMap((day) => tellDay(day, pace))
+		...[...days.values()].flatMap((day) => tellDay(day, tempo))
 	];
 }
 
@@ -83,22 +83,22 @@ function routeOf({ steps }: Trip, index: number): Position[] {
 	return route.length > 0 ? route : [step.position];
 }
 
-function tellDay(steps: Step[], pace: Pace): Scene[] {
+function tellDay(steps: Step[], tempo: Tempo): Scene[] {
 	return [
 		{
 			type: 'day',
 			from: momentOf(steps[0].from),
-			seconds: pace.day,
+			seconds: tempo.day,
 			position: steps[0].route[0],
 			places: eachOnce(steps.filter((step) => step.type === 'stop')),
 			area: areaOf(steps)
 		},
-		...steps.flatMap((step) => tellStep(step, pace))
+		...steps.flatMap((step) => tellStep(step, tempo))
 	];
 }
 
 /** Moves on to where the next photos were taken, shows them, and moves on again. */
-function tellStep(step: Step, pace: Pace): Scene[] {
+function tellStep(step: Step, tempo: Tempo): Scene[] {
 	const scenes: Scene[] = [];
 	let gone = 0;
 	let time = step.from;
@@ -106,7 +106,7 @@ function tellStep(step: Step, pace: Pace): Scene[] {
 	for (const shots of toGroups(step)) {
 		const [{ taken, position }] = shots;
 		moveOn(taken, position);
-		scenes.push(...toScreens(shots, step, gone, pace));
+		scenes.push(...toScreens(shots, step, gone, tempo));
 		time = shots[shots.length - 1].taken;
 	}
 	moveOn(step.until);
@@ -118,7 +118,7 @@ function tellStep(step: Step, pace: Pace): Scene[] {
 		const isFirst = scenes.length === 0;
 		if (!isFirst && end - gone < SAME_SPOT) return;
 
-		scenes.push(toMove(step, [gone, end], [time, until], pace));
+		scenes.push(toMove(step, [gone, end], [time, until], tempo));
 		gone = end;
 	}
 }
@@ -139,14 +139,14 @@ function toMove(
 	step: Step,
 	[start, end]: [number, number],
 	[from, until]: [string, string],
-	pace: Pace
+	tempo: Tempo
 ): MoveScene {
 	return {
 		type: 'move',
 		...onTheWay(step, start, end),
 		from: momentOf(from),
 		until: momentOf(until),
-		seconds: secondsFor(step, end - start, pace)
+		seconds: secondsFor(step, end - start, tempo)
 	};
 }
 
@@ -154,10 +154,10 @@ function onTheWay({ by, place, route, whole }: Step, start: number, end: number)
 	return { by, place, route, gone: [start / (whole || 1), end / (whole || 1)] as [number, number] };
 }
 
-function secondsFor(step: Step, gone: number, pace: Pace) {
-	if (step.type === 'stop') return pace.walk;
+function secondsFor(step: Step, gone: number, tempo: Tempo) {
+	if (step.type === 'stop') return tempo.walk;
 
-	const seconds = step.by === 'plane' ? pace.flight : pace.ride;
+	const seconds = step.by === 'plane' ? tempo.flight : tempo.ride;
 	return Math.max(SHORTEST, (seconds * gone) / (step.whole || 1));
 }
 
@@ -201,7 +201,7 @@ function toGroups({ type, shots }: Step) {
 	return groups;
 }
 
-function toScreens(shots: Shot[], step: Step, gone: number, pace: Pace): MediaScene[] {
+function toScreens(shots: Shot[], step: Step, gone: number, tempo: Tempo): MediaScene[] {
 	const screens: Shot[][] = [];
 	for (const shot of shots) {
 		const last = screens.at(-1);
@@ -217,7 +217,7 @@ function toScreens(shots: Shot[], step: Step, gone: number, pace: Pace): MediaSc
 			position,
 			media,
 			from: momentOf(taken),
-			seconds: seconds ? Math.ceil(pace.video / seconds) * seconds : pace.photo
+			seconds: seconds ? Math.ceil(tempo.video / seconds) * seconds : tempo.photo
 		};
 	});
 }

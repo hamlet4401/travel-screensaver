@@ -1,4 +1,4 @@
-<!-- @component All trips, how to add one and how slowly they play. -->
+<!-- @component All trips, how to add one and how fast they play. -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Button from '#lib/manage/Button.svelte';
@@ -11,7 +11,7 @@
 
 	let { data }: PageProps = $props();
 
-	const PACES = [
+	const TEMPOS = [
 		['title', 'Titel'],
 		['day', 'Dag'],
 		['flight', 'Vlucht'],
@@ -83,10 +83,10 @@
 </Section>
 
 <Section title="Tempo" hint="Hoeveel seconden alles in beeld blijft.">
-	<Form action="?/setPace" class="grid gap-4">
+	<Form action="?/setTempo" class="grid gap-4">
 		<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-			{#each PACES as [name, label] (name)}
-				<Field {label} {name} value={data.pace[name]} type="number" min={data.shortest} required />
+			{#each TEMPOS as [name, label] (name)}
+				<Field {label} {name} value={data.tempo[name]} type="number" min={data.shortest} required />
 			{/each}
 		</div>
 		<Button>Bewaar</Button>

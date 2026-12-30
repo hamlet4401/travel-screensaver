@@ -7,7 +7,7 @@ export const SHORTEST = 5;
 const Seconds = z.coerce.number().min(SHORTEST);
 
 /** How long things stay on the screen. A short video repeats until its time is up. */
-export const Pace = z.object({
+export const Tempo = z.object({
 	title: Seconds.default(10),
 	day: Seconds.default(10),
 	flight: Seconds.default(40),
@@ -16,11 +16,11 @@ export const Pace = z.object({
 	photo: Seconds.default(12),
 	video: Seconds.default(12)
 });
-export type Pace = z.infer<typeof Pace>;
+export type Tempo = z.infer<typeof Tempo>;
 
 export const Settings = z.object({
 	locale: z.stringFormat('locale', /^[a-z]{2,3}(-[A-Za-z\d]+)*$/).default('nl-BE'),
-	pace: Pace.prefault({}),
+	tempo: Tempo.prefault({}),
 	/** The trips that do not play. */
 	hidden: z.array(z.string()).default([])
 });

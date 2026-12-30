@@ -5,7 +5,7 @@ import type { Scene } from './scene.ts';
 import { Settings } from './settings.ts';
 import { tellStory } from './story.ts';
 
-const { pace } = Settings.parse({});
+const { tempo } = Settings.parse({});
 
 /** One degree here is 111 kilometres. */
 const trip: Trip = {
@@ -52,7 +52,7 @@ test('shows the title, the day and then how you went and what you saw', () => {
 test('starts a new day in the morning and not at midnight', () => {
 	const [evening, night, morning] = [at('23:00'), at('01:00', 2), at('09:00', 2)];
 	const steps = [evening, night, morning].map((from) => ({ ...trip.steps[0], from }));
-	const story = tellStory({ ...trip, steps, until: at('10:00', 2) }, [], pace);
+	const story = tellStory({ ...trip, steps, until: at('10:00', 2) }, [], tempo);
 
 	expect(ofType(story, 'day').map(({ from }) => from.utc)).toEqual([
 		Date.parse(evening),
@@ -69,7 +69,7 @@ test('goes no further on foot to a photo than you can walk in that time', () => 
 test('starts each way where the one before it ended', () => {
 	const [walk, ride] = trip.steps;
 	const steps = [walk, { ...ride, route: ride.route.slice(1) }];
-	const [, move] = ofType(tellStory({ ...trip, steps }, [], pace), 'move');
+	const [, move] = ofType(tellStory({ ...trip, steps }, [], tempo), 'move');
 
 	expect(move.route[0]).toEqual([0.1, 0]);
 });
@@ -93,7 +93,7 @@ test('stops a ride at the photo itself when it knows its place', () => {
 test('goes the whole way of a ride that took no time', () => {
 	const [start, ride, end] = trip.steps;
 	const steps = [start, { ...ride, from: end.from }, end];
-	const [, move] = ofType(tellStory({ ...trip, steps }, [], pace), 'move');
+	const [, move] = ofType(tellStory({ ...trip, steps }, [], tempo), 'move');
 
 	expect(move.gone).toEqual([0, 1]);
 });
@@ -120,7 +120,7 @@ test('takes the place of the nearest photo when Google does not know it', () => 
 });
 
 function tell(...media: Media[]) {
-	return tellStory(trip, media, pace);
+	return tellStory(trip, media, tempo);
 }
 
 function ofType<Type extends Scene['type']>(scenes: Scene[], type: Type) {

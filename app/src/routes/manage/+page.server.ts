@@ -12,7 +12,7 @@ import {
 } from '#lib/server/data.ts';
 import { readForm } from '#lib/server/form.ts';
 import { createFormat } from '#lib/story/format.ts';
-import { Pace, SHORTEST, type Settings } from '#lib/story/settings.ts';
+import { Tempo, SHORTEST, type Settings } from '#lib/story/settings.ts';
 import { momentOf, tellStory } from '#lib/story/story.ts';
 import { Trip } from '#lib/trip/trip.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -21,7 +21,7 @@ export const load: PageServerLoad = async () => {
 	const [ids, settings] = await Promise.all([listTrips(), readSettings()]);
 	const trips = await Promise.all(ids.map((id) => describe(id, settings)));
 
-	return { trips, pace: settings.pace, shortest: SHORTEST };
+	return { trips, tempo: settings.tempo, shortest: SHORTEST };
 };
 
 export const actions: Actions = {
@@ -42,17 +42,17 @@ export const actions: Actions = {
 		redirect(303, resolve('/manage/[trip]', { trip: await addTrip(trip) }));
 	},
 
-	async setPace({ request }) {
-		const pace = await readForm(request, Pace);
-		await changeSettings((settings) => ({ ...settings, pace }));
+	async setTempo({ request }) {
+		const tempo = await readForm(request, Tempo);
+		await changeSettings((settings) => ({ ...settings, tempo }));
 	}
 };
 
 /** What there is to see and how long that takes. */
-async function describe(id: string, { locale, pace, hidden }: Settings) {
+async function describe(id: string, { locale, tempo, hidden }: Settings) {
 	const trip = await readTrip(id);
 	const { media, problem } = await tryAlbum(trip.album);
-	const scenes = tellStory(trip, media, pace);
+	const scenes = tellStory(trip, media, tempo);
 	const shown = scenes.flatMap((scene) => (scene.type === 'media' ? scene.media : []));
 	const seconds = Math.round(scenes.reduce((total, scene) => total + scene.seconds, 0));
 
