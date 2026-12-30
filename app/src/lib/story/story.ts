@@ -13,6 +13,7 @@ import { takenBetween, type Media } from '#lib/trip/album.ts';
 import { eachOnce, endOf, type Position, type Trip } from '#lib/trip/trip.ts';
 import type { Area, MediaScene, Moment, MoveScene, Scene } from './scene.ts';
 import { SHORTEST, type Pace } from './settings.ts';
+import { smooth } from './smooth.ts';
 
 /** In kilometres, kilometres per hour and hours. */
 const SAME_SPOT = 0.1;
@@ -52,7 +53,8 @@ function toSteps(trip: Trip, media: Media[]): Step[] {
 	let last: Position[] = [];
 
 	return trip.steps.map((step, index) => {
-		const route = [...last, ...routeOf(trip, index)];
+		const way = [...last, ...routeOf(trip, index)];
+		const route = step.type === 'stop' ? smooth(way) : way;
 		last = route.slice(-1);
 		const stretch = {
 			by: 'foot' as const,
