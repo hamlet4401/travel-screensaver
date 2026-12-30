@@ -15,6 +15,11 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	build: {
+		// The first browsers with light-dark(). For older ones Vite rewrites it, and then the map can no
+		// longer have a light of its own.
+		cssTarget: ['chrome123', 'firefox120', 'safari17.5']
+	},
 	test: {
 		expect: { requireAssertions: true },
 		include: ['src/**/*.test.ts']
