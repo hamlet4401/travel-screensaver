@@ -29,7 +29,7 @@
 					type="button"
 					aria-pressed={isMarked(index)}
 					onclick={() => pick(index)}
-					class="relative block w-full cursor-pointer overflow-hidden rounded-md outline-ink transition-opacity hover:opacity-75 aria-pressed:outline-4 aria-pressed:-outline-offset-4"
+					class="relative block w-full cursor-pointer overflow-hidden rounded-md outline-ink transition-opacity hover:opacity-75 aria-pressed:outline-4 aria-pressed:-outline-offset-4 focus-visible:aria-pressed:outline-offset-2"
 				>
 					<Thumbnail {url} alt="{type === 'video' ? 'Video' : 'Foto'} van {taken.slice(11, 16)}" />
 					{#if type === 'video'}
