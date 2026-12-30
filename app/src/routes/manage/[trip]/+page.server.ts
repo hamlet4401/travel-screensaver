@@ -21,6 +21,7 @@ export const load: PageServerLoad = async ({ params }) => {
 
 	const photos = media.map(({ type, url, taken }, index) => ({ index, type, url, taken }));
 	const steps = trip.steps.map((step, index) => ({
+		type: step.type,
 		from: step.from,
 		name: step.type === 'stop' ? step.name : undefined,
 		by: step.type === 'ride' ? step.by : undefined,

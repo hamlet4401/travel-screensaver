@@ -26,10 +26,9 @@ export function isAt(one: Position, other: Position, reach = 0) {
 	return distance(one, other) <= reach;
 }
 
-/** Not when you were gone at once, to a stop that starts at the same moment. */
-function hasOwnStart(step: Step, index: number, steps: Step[]) {
-	const next = steps[index + 1];
-	return step.type === 'ride' || next?.type !== 'stop' || step.from !== next.from;
+/** Not when you were gone at once. So its type and its start together say which step it is. */
+function hasOwnStart({ type, from }: Step, index: number, steps: Step[]) {
+	return !steps.slice(index + 1).some((later) => later.type === type && later.from === from);
 }
 
 /** From one ride to the next is no walk, because there is no stop it belongs to. */

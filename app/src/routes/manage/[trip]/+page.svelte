@@ -59,7 +59,7 @@
 {#each data.days as { date, name, steps } (date)}
 	<Section title={name}>
 		<ol class="grid gap-4">
-			{#each steps as { photos, ...step } (step.from + (step.name ?? step.by))}
+			{#each steps as { type, photos, ...step } (type + step.from)}
 				<li class="grid gap-1">
 					<Step {...step} />
 					<Photos {photos} bind:picked />
