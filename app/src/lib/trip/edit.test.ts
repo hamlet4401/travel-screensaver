@@ -57,10 +57,13 @@ test('you walk back to the ride after it', async () => {
 	expect(steps[2]).toMatchObject({ by: 'bus', way: [MARKET.position, HARBOUR.position] });
 });
 
-test('without that stop the trip is as before', async () => {
-	const added = await addStop(trip, MARKET, at('09:20'), at('09:40'));
+test.each([
+	['another stop', '09:20', '09:40'],
+	['a ride', '10:20', '10:40']
+])('a stop added during %s can be left out again', async (_, from, until) => {
+	const added = await addStop(trip, MARKET, at(from), at(until));
 
-	expect(await leaveOut(added, at('09:20'))).toEqual(trip);
+	expect(await leaveOut(added, at(from))).toEqual(trip);
 });
 
 test('a ride does not last longer when the stop after it is left out', async () => {

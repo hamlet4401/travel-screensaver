@@ -1,14 +1,16 @@
 /** Corrects a trip by hand. Each function gives the corrected trip back. */
 import { error } from '@sveltejs/kit';
 import { lineString, nearestPointOnLine } from '@turf/turf';
-import { connect } from './connect.ts';
+import { connect, isAt } from './connect.ts';
 import { rideRoute, walkRoute } from './route.ts';
 import {
 	endOf,
 	placesOf,
 	type Place,
 	type Position,
+	type Ride,
 	type Step,
+	type Stop,
 	type Trip,
 	type Vehicle
 } from './trip.ts';
@@ -36,12 +38,15 @@ export function addStop(trip: Trip, { name, position }: Place, from: string, unt
 
 /** The stop before or after it lasts longer. At the start or the end the trip gets shorter. */
 export function leaveOut(trip: Trip, from: string) {
-	const { index } = find(trip, 'stop', from);
+	const { index, step: stop } = find(trip, 'stop', from);
 	if (trip.steps.length === 1) error(400, 'Dit is de enige stap van de reis.');
 
 	const steps = trip.steps.toSpliced(index, 1);
 	const [last, next] = [steps[index - 1], steps[index]];
 	if (last?.type === 'ride' && next?.type === 'stop') steps[index] = { ...next, from };
+	if (last?.type === 'ride' && next?.type === 'ride' && last.by === next.by) {
+		steps.splice(index - 1, 2, join(last, next, stop));
+	}
 
 	return connect({ ...trip, steps, until: next ? trip.until : from });
 }
@@ -103,4 +108,14 @@ function cut(step: Step, position: Position): [Step, Step] {
 		{ ...step, route: [...route.slice(0, next), point] },
 		{ ...step, route: [point, ...route.slice(next)] }
 	];
+}
+
+/** One ride again. When it was cut at the stop in between, it no longer goes past there. */
+function join(one: Ride, other: Ride, { position }: Stop): Ride {
+	const isCut = isAt(one.route[one.route.length - 1], position) && isAt(other.route[0], position);
+	const route = isCut
+		? [...one.route.slice(0, -1), ...other.route.slice(1)]
+		: [...one.route, ...other.route];
+
+	return { ...one, route };
 }
