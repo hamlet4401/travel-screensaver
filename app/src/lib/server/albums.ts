@@ -3,8 +3,8 @@ import { hash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isHttpError } from '@sveltejs/kit';
 import { DATA_FOLDER } from '$app/env/private';
+import { problemOf } from '#lib/explain.ts';
 import { readAlbum } from '#lib/sources/google-photos.ts';
 import { Album } from '#lib/trip/album.ts';
 import { readJson, saveJson } from './data.ts';
@@ -31,8 +31,7 @@ export async function tryAlbum(link: string): Promise<Album & { problem?: string
 	try {
 		return await getAlbum(link);
 	} catch (cause) {
-		if (!isHttpError(cause)) throw cause;
-		return { title: '', media: [], problem: cause.body.message };
+		return { title: '', media: [], problem: problemOf(cause) };
 	}
 }
 
