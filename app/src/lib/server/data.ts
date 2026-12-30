@@ -1,6 +1,6 @@
 /** What is kept on disk: the trips, each in its own file, and the settings. */
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { glob, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, parse } from 'node:path';
 import { error } from '@sveltejs/kit';
 import { DATA_FOLDER } from '$app/env/private';
@@ -14,13 +14,8 @@ const changing = new Map<string, Promise<void>>();
 
 /** The names of the files, which are also the addresses of the trips. */
 export async function listTrips() {
-	if (!existsSync(TRIPS)) return [];
-
-	const files = (await readdir(TRIPS)).map((file) => parse(file));
-	return files
-		.filter(({ ext }) => ext === '.json')
-		.map(({ name }) => name)
-		.toSorted();
+	const files = await Array.fromAsync(glob('*.json', { cwd: TRIPS }));
+	return files.map((file) => parse(file).name).toSorted();
 }
 
 /** The trips that play, one after the other. */
