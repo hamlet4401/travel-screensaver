@@ -90,7 +90,7 @@ function setLight(evening: number) {
 	mix(sky.color, '#ffffff', '#c9d6e2');
 	mix(sky.groundColor, '#b9b3a8', '#5b6166');
 	mix(shadow.color, '#2c2a26', '#0b1116');
-	mix(ACCENT.color, '#2138c8', '#5b78ff');
+	mix(ACCENT.color, '#2138c8', '#5f7cff');
 
 	function mix(color: Color, byDay: string, inTheEvening: string) {
 		color.set(byDay).lerp(new Color(inTheEvening), evening);

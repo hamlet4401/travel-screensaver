@@ -7,7 +7,7 @@ colors:
   ink: 'light-dark(#22262a, #f6f3ec)'
   quiet: 'light-dark(#5a5f62, #b9bec1)'
   line: 'light-dark(#d1cdc4, #414a51)'
-  accent: 'light-dark(#2138c8, #5b78ff)'
+  accent: 'light-dark(#2138c8, #5f7cff)'
   alarm: 'light-dark(#a8231c, #ff9d92)'
 typography:
   title:
