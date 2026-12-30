@@ -17,6 +17,12 @@ export const EARLIER = { line: byLight('#8b98dd', '#4a5fb8'), edge: byLight('#ff
 export const BEHIND = { line: byLight('#2138c8', '#5b78ff'), edge: byLight('#ffffff', '#1b2329') };
 export const AHEAD = { line: byLight('#ffffff', '#c3c9cd'), edge: byLight('#a09d97', '#2b343a') };
 
+/**
+ * Where the light comes from, so that everything has a light and a dark side: how far away, and then in
+ * degrees how far around from the top of the screen and how far down from right above.
+ */
+export const LIGHT: [number, number, number] = [1.5, 300, 40];
+
 export const FONT = 'Albert Sans';
 
 const EXTENDED_LETTERS = ['U+100-24F', 'U+1E00-1EFF'];
@@ -86,8 +92,7 @@ export function createStyle(locale: string): StyleSpecification {
 		'font-faces': {
 			[FONT]: [{ url: extended, 'unicode-range': EXTENDED_LETTERS }, { url: basic }]
 		},
-		// From the upper left of the screen, so that every house has a light and a dark side.
-		light: { anchor: 'viewport', position: [1.5, 300, 40], intensity: 0.22 },
+		light: { anchor: 'viewport', position: LIGHT, intensity: 0.22 },
 		sky: {
 			'sky-color': COLORS.water,
 			'horizon-color': COLORS.land,
