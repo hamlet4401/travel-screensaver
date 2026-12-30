@@ -81,6 +81,7 @@ async function ask(question: string, subjects: unknown[]) {
 		`https://photos.google.com/_/PhotosUi/data/batchexecute?rpcids=${question}&rt=c`,
 		{ method: 'POST', body: new URLSearchParams({ 'f.req': JSON.stringify([calls]) }) }
 	);
+	if (!response.ok) error(502, `${WEBSITE} antwoordt niet zoals verwacht.`);
 
 	const answers: unknown[] = subjects.map(() => undefined);
 	for (const line of (await response.text()).split('\n')) {
