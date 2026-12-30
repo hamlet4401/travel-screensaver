@@ -8,13 +8,13 @@ const Seconds = z.coerce.number().min(SHORTEST);
 
 /** How long things stay on the screen. A short video repeats until its time is up. */
 export const Pace = z.object({
-	title: Seconds.default(30),
-	day: Seconds.default(30),
-	flight: Seconds.default(120),
-	ride: Seconds.default(60),
-	walk: Seconds.default(30),
-	photo: Seconds.default(45),
-	video: Seconds.default(20)
+	title: Seconds.default(10),
+	day: Seconds.default(10),
+	flight: Seconds.default(40),
+	ride: Seconds.default(20),
+	walk: Seconds.default(10),
+	photo: Seconds.default(12),
+	video: Seconds.default(12)
 });
 export type Pace = z.infer<typeof Pace>;
 

@@ -58,7 +58,7 @@
 
 <style>
 	.passing {
-		animation: pass 1s 8s forwards;
+		animation: pass 1s 5s forwards;
 	}
 
 	@keyframes pass {
