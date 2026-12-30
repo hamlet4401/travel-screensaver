@@ -43,7 +43,7 @@ export async function readAlbum(link: string): Promise<Album> {
 	const details = (await Promise.all(batches.map((batch) => ask(GET_DETAILS, batch)))).flat();
 
 	return Album.parse({
-		title,
+		title: title || 'Reis zonder naam',
 		media: listed
 			.map((item, index) => toMedia(item, details[index]))
 			.toSorted((one, other) => Date.parse(one.taken) - Date.parse(other.taken))
