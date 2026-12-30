@@ -1,5 +1,6 @@
 /** The views on the map. Every view tells where the camera is when a part of a scene is over, from 0 to 1. */
-import { MercatorCoordinate, type JumpToOptions, type LngLatLike } from 'maplibre-gl';
+import { MercatorCoordinate, type JumpToOptions, type LngLatLike, type Map } from 'maplibre-gl';
+import { untrack } from 'svelte';
 import { getMapContext } from 'svelte-maplibre-gl';
 import type { Area } from '#lib/story/scene.ts';
 import type { Position } from '#lib/trip/trip.ts';
@@ -27,15 +28,22 @@ export function useCamera(view: (screen: Screen, before: number) => View) {
 		const container = map.getContainer();
 		const { clientWidth: width, clientHeight: height } = container;
 		const camera = view({ width, height }, before);
-		if (isThere || !container.checkVisibility({ visibilityProperty: true })) {
-			map.jumpTo(camera);
-		} else {
-			const levels = Math.abs(camera.zoom - map.getZoom());
-			const degrees = Math.abs(turnOf(camera.bearing - before));
-			map.flyTo({ ...camera, duration: 1500 + 400 * levels + 10 * degrees });
-		}
+		const isVisible = container.checkVisibility({ visibilityProperty: true });
+		// The map writes down where it is, and that is no reason to go there again.
+		untrack(() => (isThere || !isVisible ? goAlong(map, camera) : flyTo(map, camera)));
 		isThere = true;
 	});
+}
+
+/** Draws the map at once, so that it never lags behind what stands on it. */
+function goAlong(map: Map, camera: View) {
+	map.jumpTo(camera).redraw();
+}
+
+function flyTo(map: Map, camera: View) {
+	const levels = Math.abs(camera.zoom - map.getZoom());
+	const degrees = Math.abs(turnOf(camera.bearing - map.getBearing()));
+	map.flyTo({ ...camera, duration: 1500 + 400 * levels + 10 * degrees });
 }
 
 /** The world turns until the trip is in front, and comes closer. */
