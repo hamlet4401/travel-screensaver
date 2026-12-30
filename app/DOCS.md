@@ -30,7 +30,7 @@ The trips and the settings are in the app, and so in the backups of Home Assista
 
 - Google has no official way to read a shared album. If it changes something there, new photos and new trips may have to wait for an update of this app.
 - The Timeline of an iPhone cannot be read.
-- A layer of the map in which every place has a photo stays out, because that is how My Maps imports photos.
+- A layer of the map in which every place has a photo and no text stays out, because that is how My Maps imports photos.
 - A screen shows a correction the next time the trip starts.
 - A ride that you change to a plane loses its recorded route. If you change it back, it follows the roads between the two stops.
 - A flight over the date line is not drawn right.

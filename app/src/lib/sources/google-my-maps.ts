@@ -12,6 +12,9 @@ const WEBSITE = 'Google My Maps';
 const SAME_PIN = 0.005;
 const SAME_NAME = 1;
 
+/** Nothing but pictures, which is how My Maps describes each photo it imports. */
+const ONLY_PHOTOS = /^(<[^>]*>\s*)+$/;
+
 /** A pin is on the route when its layer also has a line, as Google draws for directions. */
 export type Pin = Place & { onRoute: boolean };
 
@@ -50,8 +53,8 @@ export function toPins(kml: string) {
 
 	const pins: Pin[] = [];
 	for (const { Placemark: placemarks } of layers) {
-		const onlyPhotos = placemarks.every(({ description }) => description?.includes('<img'));
-		if (onlyPhotos) continue;
+		const isImport = placemarks.every(({ description = '' }) => ONLY_PHOTOS.test(description));
+		if (isImport) continue;
 
 		const onRoute = placemarks.some(({ LineString }) => LineString);
 		for (const { name, Point } of placemarks) {

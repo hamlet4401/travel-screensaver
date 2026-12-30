@@ -22,7 +22,7 @@ test('reads each place once, by its own name and without the photos', () => {
 				<Folder>
 					<Placemark>
 						<name>Cafe</name>
-						<description><![CDATA[<img src="photo" /><br>Good cake]]></description>
+						<description><![CDATA[<img src="photo" /><br><br>]]></description>
 						<Point><coordinates>5,6,0</coordinates></Point>
 					</Placemark>
 					<Placemark>
@@ -41,8 +41,15 @@ test('reads each place once, by its own name and without the photos', () => {
 				<Folder>
 					<Placemark>
 						<name>15 Harbour Street</name>
-						<description><![CDATA[<img src="photo" />]]></description>
+						<description><![CDATA[<img src="photo" /><br><br>]]></description>
 						<Point><coordinates>7,8,0</coordinates></Point>
+					</Placemark>
+				</Folder>
+				<Folder>
+					<Placemark>
+						<name>Museum</name>
+						<description><![CDATA[<img src="photo" /><br><br>Closed on Monday]]></description>
+						<Point><coordinates>9,10,0</coordinates></Point>
 					</Placemark>
 				</Folder>
 			</Document>
@@ -53,6 +60,7 @@ test('reads each place once, by its own name and without the photos', () => {
 		{ name: 'Lighthouse', position: [3, 4], onRoute: true },
 		{ name: 'Cafe', position: [5, 6], onRoute: false },
 		{ name: 'Cafe 2', position: [5, 6.1], onRoute: false },
-		{ name: 'Cafe 3', position: [3, 4.1], onRoute: false }
+		{ name: 'Cafe 3', position: [3, 4.1], onRoute: false },
+		{ name: 'Museum', position: [9, 10], onRoute: false }
 	]);
 });
