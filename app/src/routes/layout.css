@@ -20,4 +20,9 @@
 		background: var(--color-page);
 		color: var(--color-ink);
 	}
+
+	/* Tailwind takes the border off everything, and then Chrome draws a bar that stands still. */
+	progress {
+		border: revert;
+	}
 }

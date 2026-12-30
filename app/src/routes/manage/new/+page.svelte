@@ -1,5 +1,6 @@
 <!-- @component The map and the Timeline that go with an album. -->
 <script lang="ts">
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/manage/Button.svelte';
 	import Field from '#lib/manage/Field.svelte';
@@ -8,6 +9,16 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const PAUSE_BETWEEN_LOOKS = 2000;
+
+	/** Looks again after every answer, until the trip is ready. Then it opens. */
+	$effect(() => {
+		if (!data.isBusy) return;
+
+		const timer = setTimeout(() => void refreshAll(), PAUSE_BETWEEN_LOOKS);
+		return () => clearTimeout(timer);
+	});
 
 	/** The rest of the Timeline stays on this device. */
 	async function keepDays(formData: FormData) {
@@ -24,9 +35,23 @@
 <div class="grid gap-1">
 	<h1 class="text-3xl font-bold text-balance">{data.name}</h1>
 	<p class="text-quiet">{data.days}, {data.count} foto’s en video’s</p>
+	{#if data.problem}
+		<p role="alert" class="text-alarm">{data.problem}</p>
+	{/if}
 </div>
 
-<Form prepare={keepDays} enctype="multipart/form-data" class="grid gap-6">
+{#if data.isBusy}
+	<div class="grid gap-4">
+		<p tabindex="-1" {@attach (text: HTMLElement) => text.focus()}>
+			De reis wordt gemaakt. Dat duurt een minuut of langer, en dan opent ze vanzelf. Je hoeft er
+			niet bij te blijven, straks staat ze ook in de lijst.
+		</p>
+		<progress aria-label="De reis wordt gemaakt" class="w-full accent-accent"></progress>
+		<Button href={resolve('/manage')}>Alle reizen</Button>
+	</div>
+{/if}
+
+<Form prepare={keepDays} hidden={data.isBusy} enctype="multipart/form-data" class="grid gap-6">
 	<Field
 		label="Kaart"
 		hint="De link van je kaart in Google My Maps. Zet bij Delen aan dat iedereen met de link ze mag bekijken."
@@ -42,15 +67,8 @@
 		accept=".json"
 		required
 	/>
-	<p class="text-quiet">
-		De reis maken duurt een minuut of langer. Sluit je deze pagina, dan komt ze vanzelf in de lijst.
-	</p>
 	<div class="flex flex-wrap gap-2">
 		<Button main>Maak de reis</Button>
 		<Button href={resolve('/manage')}>Annuleer</Button>
 	</div>
-	<progress
-		aria-label="De reis wordt gemaakt"
-		class="hidden w-full accent-accent in-[form[aria-busy=true]]:block"
-	></progress>
 </Form>
