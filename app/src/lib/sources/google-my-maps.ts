@@ -7,7 +7,10 @@ import type { Place, Position } from '#lib/trip/trip.ts';
 import { request } from './request.ts';
 
 const WEBSITE = 'Google My Maps';
+
+/** In kilometres. The same name further away is another one, as with a chain. */
 const SAME_SPOT = 0.005;
+const SAME_NAME = 1;
 
 /** A pin is on the route when its layer also has a line, as Google draws for directions. */
 export type Pin = Place & { onRoute: boolean };
@@ -58,11 +61,18 @@ export function toPins(kml: string) {
 			else pins.push(pin);
 		}
 	}
-	return pins;
+	return pins.map((pin, index) => ({ ...pin, name: uniqueName(pin, pins.slice(0, index)) }));
 }
 
 function isSamePlace(one: Pin, other: Pin) {
-	return one.name === other.name || distance(one.position, other.position) < SAME_SPOT;
+	const reach = one.name === other.name ? SAME_NAME : SAME_SPOT;
+	return distance(one.position, other.position) < reach;
+}
+
+/** A place is known by its name, so `Old Town` in the next city becomes `Old Town 2`. */
+function uniqueName({ name }: Pin, before: Pin[]) {
+	const same = before.filter((other) => other.name === name);
+	return same.length > 0 ? `${name} ${same.length + 1}` : name;
 }
 
 /** `8FVC+2V Harbour, Atlantis` is an address with a plus code, `Harbour` is the name. */
