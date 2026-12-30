@@ -87,6 +87,7 @@ function toId({ name, steps }: Trip) {
 	const words =
 		name
 			.normalize('NFD')
+			.replace(/\p{M}/gu, '')
 			.toLowerCase()
 			.match(/[a-z\d]+/g) ?? [];
 
