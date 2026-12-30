@@ -37,6 +37,13 @@ export async function readTrip(id: string) {
 	return Trip.parse(await readJson(fileOf(id)));
 }
 
+/** The trip that was made from this album, if there is one. */
+export async function findTrip(album: string) {
+	const ids = await listTrips();
+	const trips = await Promise.all(ids.map(readTrip));
+	return ids.find((_, index) => trips[index].album === album);
+}
+
 /** Gives the name of its file back. */
 export function addTrip(trip: Trip) {
 	const id = toId(trip);
