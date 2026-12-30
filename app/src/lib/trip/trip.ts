@@ -51,6 +51,7 @@ export type Ride = z.infer<typeof Ride>;
 const Step = z.discriminatedUnion('type', [Stop, Ride]);
 export type Step = z.infer<typeof Step>;
 
+/** Trip files are never converted, so a new field is optional or has a default. */
 export const Trip = z.object({
 	name: z.string().min(1),
 	/** Links to the album and the map this trip was made from. */
