@@ -76,10 +76,10 @@ export async function readJson(path: string): Promise<unknown> {
 	return JSON.parse(await readFile(path, 'utf8'));
 }
 
-/** Writes beside the old file first, so that there is always a whole one. */
+/** Writes beside the old file first, so that there is always a whole one, also after a power cut. */
 export async function saveJson(path: string, content: unknown) {
 	await mkdir(dirname(path), { recursive: true });
-	await writeFile(`${path}.new`, JSON.stringify(content));
+	await writeFile(`${path}.new`, JSON.stringify(content), { flush: true });
 	await rename(`${path}.new`, path);
 }
 
