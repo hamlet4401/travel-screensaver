@@ -27,11 +27,5 @@
 </script>
 
 <Way {scene} gone={journey.at(drawn).gone} />
-<Traveller
-	by={journey.track.length ? scene.by : 'still'}
-	position={spot.position}
-	course={spot.course}
-	height={spot.height}
-	evening={light.current}
-/>
+<Traveller by={scene.by} {spot} evening={light.current} />
 <Caption {scene} {moment} {format} />

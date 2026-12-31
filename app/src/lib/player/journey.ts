@@ -16,6 +16,12 @@ const CLOSEST_RIDE = 16.3;
 /** How high a plane gets above the map, in pixels. */
 const CRUISING_HEIGHT = 75;
 
+/** How many strides you make in a second, or how many times the pedals go round. */
+const RHYTHM: Partial<Record<MoveScene['by'], number>> = { foot: 0.7, bike: 0.7 };
+
+/** Where you look while you stay somewhere: towards the camera. In degrees from the north. */
+const LOOKING_BACK = 150;
+
 /** The longer this is, the lower the camera stays on the way. In pixels, as the two below. */
 const SPAN = 1350;
 /** How far the camera and the traveller look around for where the way goes, so that they do not shake. */
@@ -27,14 +33,16 @@ const SAMPLES = 15;
  * The camera rises and comes down again, in such a way that the ground always passes by as fast.
  * After "Smooth and efficient zooming and panning" by Van Wijk and Nuij.
  */
-export function journeyOf({ by, route, gone }: MoveScene | MediaScene) {
+export function journeyOf({ by, route, gone, seconds }: MoveScene | MediaScene) {
 	const track = trackOf(route);
 	const closest = by === 'plane' || by === 'foot' ? CLOSEST[by] : CLOSEST_RIDE;
 	// A ride is one movement, also when photos interrupt it. On foot you come down at every photo.
 	const [start, end] = by === 'foot' ? gone : [0, 1];
 	const pixels = (end - start) * track.length * pixelsIn(closest, route[0]);
+	const isStaying = pixels === 0;
 	const rise = Math.asinh(pixels / SPAN) || Number.EPSILON;
 	const [first, last] = gone.map(timeOf);
+	const strides = gone[0] < gone[1] ? (RHYTHM[by] ?? 0) * seconds : 0;
 
 	return { track, at };
 
@@ -54,8 +62,15 @@ export function journeyOf({ by, route, gone }: MoveScene | MediaScene) {
 		return {
 			gone,
 			position,
-			course: courseOf(around(-TRAVELLER_REACH), around(TRAVELLER_REACH)),
+			/** In degrees from the north. */
+			course: isStaying
+				? LOOKING_BACK
+				: courseOf(around(-TRAVELLER_REACH), around(TRAVELLER_REACH)),
+			/** Above the ground, in pixels. */
 			height: by === 'plane' ? CRUISING_HEIGHT * climbed(gone) : 0,
+			/** How many are behind you, and how far you go in one: from 0 while you stand to 1. */
+			strides: strides * part,
+			reach: strides > 0 ? Math.min(2 * climbed(part), 1) : 0,
 			center: middleOf(nearby),
 			zoom
 		};
@@ -69,8 +84,8 @@ export function journeyOf({ by, route, gone }: MoveScene | MediaScene) {
 }
 
 /** Fast at the start, long at the top, and down again in the same way. From 0 to 1. */
-function climbed(gone: number) {
-	return Math.sqrt(Math.max(4 * gone * (1 - gone), 0));
+function climbed(part: number) {
+	return Math.sqrt(Math.max(4 * part * (1 - part), 0));
 }
 
 /** How many pixels a metre is. */

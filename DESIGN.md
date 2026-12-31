@@ -61,13 +61,13 @@ Words have no card and no edge around them, only a soft glow that fades out into
 
 ## Shapes
 
-- A circle for everything that has a spot on the map: a place, you while you stay somewhere, and the window in which a photo opens.
+- A circle for everything that has a spot on the map: a place, and the window in which a photo opens.
 - Lines have round ends and an edge that keeps them apart from the ground. They shine through the houses in front of them.
 
 ## Components
 
 - **Camera**: flies to a new scene, longer when it is further away. Then it goes along with the traveller. On a long way it rises and comes down again, so that the ground never races by. The map never turns: north is always at the top, so that you know where you are.
-- **Traveller**: a white model of what you travel with, large enough to recognise from the couch. On foot it is an arrow that points where you go. The real sizes do not count, and all of them are in [`models.ts`](app/src/lib/player/models.ts).
+- **Traveller**: a white model of what you travel with, no larger than it takes to recognise it from the couch. Its edges are round, and in the evening its windows and lamps light up. On foot it is one person in a cobalt coat who walks, and who stands still and looks at you while time passes in one place. The real sizes do not count, and all of them are in [`models`](app/src/lib/player/models/index.ts).
 - **Photo**: opens like a round window from the spot where it was taken, and closes there again. From one photo to the next it fades. While you look, it slowly passes by, so that you also see what falls off the screen.
 - **Label**: a title and a line below it. New words only come when those before them are gone, so that two never show at once.
 - **Caption**: the label that tells where you are, or where a ride goes, with the day and the time there. Next to the map it stays. Over a photo it leaves after 5 seconds, to give you the whole photo and to spare OLED screens.
@@ -79,7 +79,7 @@ Words have no card and no edge around them, only a soft glow that fades out into
 - Do look at every change by day and in the evening, on 1920×1080, on 960×540, on a very wide screen and on an upright one.
 - Do give a new colour on the map both its values, so that it follows the light.
 - Do keep the photos still for people who ask their system for less motion.
-- Don't put people on the map. Little figures look cheap, and not every trip is made by the same two.
+- Don't put more than one person on the map, because not every trip is made by the same two. And no face or other small details: from the couch they only look untidy.
 - Don't put more words in the player than it needs. Dates and times come from `Intl`, and names from the trip.
 - Don't leave anything on the same spot for hours.
 

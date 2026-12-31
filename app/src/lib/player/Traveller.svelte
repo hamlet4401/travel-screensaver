@@ -2,26 +2,23 @@
 <script lang="ts">
 	import { getMapContext, Marker } from 'svelte-maplibre-gl';
 	import { fade } from 'svelte/transition';
-	import type { Position } from '#lib/trip/trip.ts';
 	import { usePitch } from './camera.svelte.ts';
-	import type { Model } from './models.ts';
+	import type { Spot } from './journey.ts';
+	import type { Model } from './models/index.ts';
 	import { SIZE, takePicture } from './studio.ts';
 
 	type Props = {
 		by: Model;
-		position: Position;
-		/** In degrees from the north. */
-		course: number;
-		/** Above the ground, in pixels. */
-		height: number;
+		spot: Spot;
 		/** From 0 by day to 1 in the evening. */
 		evening: number;
 	};
-	let { by, position, course, height, evening }: Props = $props();
+	let { by, spot, evening }: Props = $props();
 
 	const { map } = getMapContext();
 	const tilt = usePitch();
-	const yaw = $derived(round(course));
+	const { position, height, strides, reach } = $derived(spot);
+	const yaw = $derived(round(spot.course));
 	const pitch = $derived(round(tilt.current));
 
 	/** One traveller stays until the next one has come over it. */
@@ -30,7 +27,7 @@
 	/** Takes a new picture as soon as something changes. */
 	function show(canvas: HTMLCanvasElement) {
 		const pixelRatio = map?.getPixelRatio() ?? 1;
-		const picture = takePicture({ by, yaw, pitch, height, evening, pixelRatio });
+		const picture = takePicture({ by, yaw, pitch, height, strides, reach, evening, pixelRatio });
 		canvas.getContext('bitmaprenderer')?.transferFromImageBitmap(picture);
 	}
 
@@ -44,7 +41,8 @@
 	{#snippet content()}
 		<canvas
 			{@attach show}
-			style:width="{SIZE}px"
+			width={SIZE}
+			height={SIZE}
 			in:fade|global={{ duration: TURN }}
 			out:fade|global={{ delay: TURN, duration: TURN }}
 		></canvas>
