@@ -75,6 +75,12 @@ floor.receiveShadow = true;
 const scene = new Scene().add(sun, floor);
 scene.environment = new PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
+/** Takes a first picture of every model, because that takes much longer than all the next ones. */
+export function prepare(models: Iterable<Model>, pixelRatio: number) {
+	const start = { yaw: 0, pitch: 0, height: 0, strides: 0, reach: 0, evening: 0 };
+	for (const by of models) takePicture({ ...start, by, pixelRatio }).close();
+}
+
 export function takePicture({ by, yaw, pitch, height, strides, reach, evening, pixelRatio }: Shot) {
 	const { group, move } = modelOf(by);
 	group.rotation.y = -degToRad(yaw);

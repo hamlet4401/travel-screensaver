@@ -23,6 +23,7 @@
 	import Day from './scenes/Day.svelte';
 	import Move from './scenes/Move.svelte';
 	import Title from './scenes/Title.svelte';
+	import { prepare } from './studio.ts';
 	import { createStyle, EARLIER } from './style.ts';
 
 	type Props = {
@@ -71,6 +72,8 @@
 	);
 
 	function begin({ target }: MapStyleLoadEvent) {
+		const moves = scenes.filter((scene) => scene.type === 'move');
+		prepare(new Set(moves.map(({ by }) => by)), target.getPixelRatio());
 		map = target;
 		onready();
 	}

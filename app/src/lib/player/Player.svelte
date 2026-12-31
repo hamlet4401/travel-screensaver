@@ -47,6 +47,17 @@
 
 	onMount(stayAwake);
 
+	/** Goes past what comes next while nobody sees it, because drawing something for the first time takes long. */
+	async function rehearse() {
+		const enough = wait(PATIENCE);
+		for (const type of ['day', 'move']) {
+			onMap = scenes.findIndex((scene, at) => at >= index && scene.type === type);
+			await settle(enough);
+		}
+		onMap = findOnMap(index);
+		void play(index);
+	}
+
 	async function play(at: number) {
 		const scene = scenes[at];
 		shared = Math.min(shareOf(scenes[index]), shareOf(scene));
@@ -79,14 +90,15 @@
 		}
 	}
 
-	/** Until the camera stands still and the map is complete. */
-	async function settle() {
+	/** Until the camera stands still and the map is complete, or until it takes too long. */
+	async function settle(enough = wait(PATIENCE)) {
 		await tick();
 		map?.triggerRepaint();
-		await Promise.race([
-			map?.once('idle'),
-			new Promise((resolve) => setTimeout(resolve, PATIENCE))
-		]);
+		await Promise.race([map?.once('idle'), enough]);
+	}
+
+	function wait(time: number) {
+		return new Promise((resolve) => setTimeout(resolve, time));
 	}
 
 	/** The first scene from here that can be shown. Photos that do not load are left out. */
@@ -107,7 +119,7 @@
 			ArrowUp: scenes.findLastIndex((scene, at) => at < index && isOnMap(scene)),
 			ArrowDown: findOnMap(index + 1)
 		}[key];
-		if (target !== undefined && target in scenes) void play(target);
+		if (isReady && target !== undefined && target in scenes) void play(target);
 	}
 
 	/** Keeps the screen on, if the device allows it, until the page goes out of sight. */
@@ -136,7 +148,7 @@
 				{locale}
 				{format}
 				pixelRatio={devicePixelRatio * scale}
-				onready={() => void play(index)}
+				onready={() => void rehearse()}
 			/>
 		</div>
 		<!-- In an each block, a scene that fades out keeps its own photos. -->
