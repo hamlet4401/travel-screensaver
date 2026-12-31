@@ -5,6 +5,8 @@
 
 	type Props = { media: Media; share: number; seconds: number; back: boolean };
 	let { media, share, seconds, back }: Props = $props();
+
+	let isPlaying = $state(false);
 </script>
 
 <div class="frame">
@@ -15,7 +17,18 @@
 	>
 		<img class="size-full" {...imageOf(media, share)} alt="" />
 		{#if media.type === 'video'}
-			<video class="absolute inset-0 size-full" autoplay loop muted playsinline>
+			<!-- Comes softly over its first image, because Google makes that one lighter. -->
+			<video
+				class={[
+					'absolute inset-0 size-full transition-opacity duration-1000',
+					{ 'opacity-0': !isPlaying }
+				]}
+				autoplay
+				loop
+				muted
+				playsinline
+				onplaying={() => (isPlaying = true)}
+			>
 				<source src="{media.url}=m37" type="video/mp4" />
 				<source src="{media.url}=m22" type="video/mp4" />
 			</video>
