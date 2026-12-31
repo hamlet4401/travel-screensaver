@@ -41,7 +41,7 @@ Open `http://<address of Home Assistant>:8099` on the screen, in its browser or 
 
 - The browser has to be from the summer of 2024 or later: Chrome 123, Firefox 120 or Safari 17.5.
 - It cannot keep the screen on, because this address has no https. So turn off the sleep timer of the TV.
-- At **Tempo** you choose how many seconds everything stays. For a flight and a ride that is the whole way, and for a walk the way to the next photos. A short video repeats until its time is up.
+- At **Tempo** you choose how many seconds everything stays. On the way, a second is a minute for real, and everything you travel with has its own speed: 4 km/h on foot, 30 by bus, 50 by car. Only a way that would take longer than **Onderweg** goes faster. A short video repeats until its time is up.
 
 Everyone on your home network can open that address and see the trips. Changing them is only possible in Home Assistant. If you take the port away under **Configuration**, in the part **Network**, the trips only play in Home Assistant itself, with **Bekijk**.
 

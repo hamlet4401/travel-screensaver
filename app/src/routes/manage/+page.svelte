@@ -14,9 +14,7 @@
 	const TEMPOS = [
 		['title', 'Titel'],
 		['day', 'Dag'],
-		['flight', 'Vlucht'],
-		['ride', 'Rit'],
-		['walk', 'Wandeling'],
+		['travel', 'Onderweg'],
 		['photo', 'Foto'],
 		['video', 'Video']
 	] as const;
@@ -82,9 +80,12 @@
 	</Form>
 </Section>
 
-<Section title="Tempo" hint="Hoeveel seconden alles in beeld blijft.">
+<Section
+	title="Tempo"
+	hint="Hoeveel seconden alles in beeld blijft. Bij Onderweg is dat het maximum: een korte rit is sneller voorbij."
+>
 	<Form action="?/setTempo" class="grid gap-4">
-		<div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+		<div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
 			{#each TEMPOS as [name, label] (name)}
 				<Field {label} {name} value={data.tempo[name]} type="number" min={data.shortest} required />
 			{/each}

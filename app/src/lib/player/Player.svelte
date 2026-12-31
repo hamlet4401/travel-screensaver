@@ -4,7 +4,7 @@
 	import { onMount, tick } from 'svelte';
 	import { Tween } from 'svelte/motion';
 	import { createFormat } from '#lib/story/format.ts';
-	import type { Scene } from '#lib/story/scene.ts';
+	import { SOFT, type Scene } from '#lib/story/scene.ts';
 	import { isOnMap, loadImages, shareOf } from './photos.ts';
 	import Photos from './Photos.svelte';
 	import TripMap from './TripMap.svelte';
@@ -27,9 +27,6 @@
 
 	/** How long a scene waits for the map, in milliseconds. With a bad connection it starts without. */
 	const PATIENCE = 10_000;
-
-	/** How long a scene takes to get up to speed, and to slow down again. In seconds. */
-	const SOFT = 3;
 
 	let map = $state.raw<Map>();
 	let isReady = $state(false);
@@ -70,7 +67,7 @@
 		if (!isReady || scene.type !== 'media') await settle();
 		if (index !== at) return;
 		isReady = true;
-		await progress.set(1, { duration: scene.seconds * 1000, easing: steady(scene.seconds) });
+		await progress.set(1, { duration: scene.seconds * 1000, easing: steady(scene) });
 		if (!isOnMap(scene)) await settle();
 
 		const following = await next;
@@ -80,8 +77,8 @@
 	}
 
 	/** Starts and stops softly, and goes just as fast all the time in between. */
-	function steady(seconds: number) {
-		const soft = Math.min(SOFT / seconds, 0.5);
+	function steady(scene: Scene) {
+		const soft = Math.min((scene.type === 'move' ? scene.soft : SOFT) / scene.seconds, 0.5);
 
 		return (time: number) => (time < 0.5 ? gone(time) : 1 - gone(1 - time));
 

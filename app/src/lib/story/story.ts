@@ -11,14 +11,38 @@ import {
 } from '@turf/turf';
 import { takenBetween, type Media } from '#lib/trip/album.ts';
 import { eachOnce, endOf, type Position, type Trip } from '#lib/trip/trip.ts';
-import type { Area, MediaScene, Moment, MoveScene, Scene } from './scene.ts';
+import {
+	SOFT,
+	type Area,
+	type MediaScene,
+	type Moment,
+	type MoveScene,
+	type Scene
+} from './scene.ts';
 import { SHORTEST, type Tempo } from './settings.ts';
 import { smooth } from './smooth.ts';
 
 /** In kilometres, kilometres per hour and hours. */
 const SAME_SPOT = 0.1;
-const WALKING_SPEED = 6;
+const FASTEST_WALK = 6;
 const SAME_TIME = 1 / 6;
+
+/** How fast you go on the screen, in kilometres per hour. A second there is a minute. */
+const SPEEDS: Record<MoveScene['by'], number> = {
+	foot: 4,
+	bike: 15,
+	tram: 20,
+	bus: 30,
+	ferry: 30,
+	metro: 35,
+	car: 50,
+	motorbike: 50,
+	train: 100,
+	plane: 800
+};
+const MINUTES_IN_HOUR = 60;
+/** How long a long move takes to get up to speed, as a part of its time at full speed. So the camera climbs calmly. */
+const CALM = 1 / 4;
 
 const HOUR = 60 * 60 * 1000;
 const DAY_STARTS = { hours: 5 };
@@ -127,7 +151,7 @@ function tellStep(step: Step, tempo: Tempo): Scene[] {
 function goneBy(step: Step, gone: number, [from, until]: [string, string], position?: Position) {
 	if (!position) return step.whole;
 
-	const reach = step.type === 'ride' ? step.whole : gone + WALKING_SPEED * hours(from, until);
+	const reach = step.type === 'ride' ? step.whole : gone + FASTEST_WALK * hours(from, until);
 	const furthest = Math.min(step.whole, reach);
 	if (furthest - gone < SAME_SPOT) return furthest;
 
@@ -141,24 +165,35 @@ function toMove(
 	[from, until]: [string, string],
 	tempo: Tempo
 ): MoveScene {
+	const way = onTheWay(step, [start, end], tempo);
+	const flatOut = (end - start) / way.speed;
+	// A short piece slows down again before it is at full speed.
+	const seconds = flatOut < way.soft ? 2 * Math.sqrt(flatOut * way.soft) : flatOut + way.soft;
+
 	return {
 		type: 'move',
-		...onTheWay(step, start, end),
+		...way,
 		from: momentOf(from),
 		until: momentOf(until),
-		seconds: secondsFor(step, end - start, tempo)
+		seconds: Math.max(SHORTEST, seconds)
 	};
 }
 
-function onTheWay({ by, place, route, whole }: Step, start: number, end: number) {
-	return { by, place, route, gone: [start / (whole || 1), end / (whole || 1)] as [number, number] };
-}
+function onTheWay(step: Step, [start, end]: [number, number], tempo: Tempo) {
+	const { type, by, place, route, whole } = step;
+	// A ride is one movement, also when photos interrupt it.
+	const furthest = type === 'ride' ? whole : end - start;
+	// Faster than it should be when it would take too long.
+	const speed = Math.max(SPEEDS[by] / MINUTES_IN_HOUR, (furthest * (1 + CALM)) / tempo.travel);
 
-function secondsFor(step: Step, gone: number, tempo: Tempo) {
-	if (step.type === 'stop') return tempo.walk;
-
-	const seconds = step.by === 'plane' ? tempo.flight : tempo.ride;
-	return Math.max(SHORTEST, (seconds * gone) / (step.whole || 1));
+	return {
+		by,
+		place,
+		route,
+		gone: [start / (whole || 1), end / (whole || 1)] as [number, number],
+		speed,
+		soft: Math.max(SOFT, (furthest / speed) * CALM)
+	};
 }
 
 /**
@@ -213,7 +248,7 @@ function toScreens(shots: Shot[], step: Step, gone: number, tempo: Tempo): Media
 		const [{ taken, position, seconds }] = media;
 		return {
 			type: 'media',
-			...onTheWay(step, gone, gone),
+			...onTheWay(step, [gone, gone], tempo),
 			position,
 			media,
 			from: momentOf(taken),

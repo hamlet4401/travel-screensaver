@@ -6,9 +6,9 @@ export function trackOf(route: Position[]) {
 	const points = route.map((position) => LngLat.convert(position));
 	const gone = [0];
 	for (const [index, point] of points.slice(1).entries()) {
-		gone.push(gone[index] + points[index].distanceTo(point));
+		gone.push(gone[index] + points[index].distanceTo(point) / 1000);
 	}
-	/** In metres. */
+	/** In kilometres. */
 	const length = gone[gone.length - 1];
 
 	return { length, at, until };

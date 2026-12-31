@@ -66,8 +66,9 @@ Words have no card and no edge around them, only a soft glow that fades out into
 
 ## Components
 
-- **Camera**: flies to a new scene, longer when it is further away. Then it goes along with the traveller. On a long way it rises and comes down again, so that the ground never races by. The map never turns: north is always at the top, so that you know where you are.
+- **Camera**: flies to a new scene, longer when it is further away. Then it goes along with the traveller. The faster that one goes, the higher it calmly rises, so that the ground never races by. The map never turns: north is always at the top, so that you know where you are.
 - **Traveller**: a white model of what you travel with, no larger than it takes to recognise it from the couch. Its edges are round, and in the evening its windows and lamps light up. On foot it is one person in a cobalt coat who walks, and who stands still and looks at you while time passes in one place. The real sizes do not count, and all of them are in [`models`](app/src/lib/player/models/index.ts).
+- **Speed**: one for each way of travelling, the same on every trip, all of them in `SPEEDS` in [`story.ts`](app/src/lib/story/story.ts). A minute for real is a second on the screen, and only a way that would take too long goes faster. Everything starts and stops softly.
 - **Photo**: opens like a round window from the spot where it was taken, and closes there again. From one photo to the next it fades. While you look, it slowly passes by, so that you also see what falls off the screen.
 - **Label**: a title and a line below it. New words only come when those before them are gone, so that two never show at once.
 - **Caption**: the label that tells where you are, or where a ride goes, with the day and the time there. Next to the map it stays. Over a photo it leaves after 5 seconds, to give you the whole photo and to spare OLED screens.

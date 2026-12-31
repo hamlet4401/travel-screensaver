@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import type { Media } from '#lib/trip/album.ts';
-import type { Trip } from '#lib/trip/trip.ts';
-import type { Scene } from './scene.ts';
-import { Settings } from './settings.ts';
+import type { Position, Trip } from '#lib/trip/trip.ts';
+import { SOFT, type Scene } from './scene.ts';
+import { Settings, SHORTEST } from './settings.ts';
 import { tellStory } from './story.ts';
 
 const { tempo } = Settings.parse({});
@@ -96,6 +96,29 @@ test('goes the whole way of a ride that took no time', () => {
 	const [, move] = ofType(tellStory({ ...trip, steps }, [], tempo), 'move');
 
 	expect(move.gone).toEqual([0, 1]);
+});
+
+test('takes a second for every minute of a ride, and a few to get up to speed', () => {
+	const route: Position[] = [
+		[0, 0],
+		[0.05, 0]
+	];
+	const steps = [{ ...trip.steps[1], route }];
+	const [ride] = ofType(tellStory({ ...trip, steps }, [], tempo), 'move');
+
+	expect(ride.seconds).toBeCloseTo(11.1 + SOFT, 1);
+});
+
+test('goes faster when a ride would take too long', () => {
+	const [, ride] = ofType(tell(), 'move');
+
+	expect(ride.seconds).toBeCloseTo(tempo.travel);
+});
+
+test('waits only for a moment when a photo was taken before the ride left', () => {
+	const [, ride] = ofType(tell(photo('10:00')), 'move');
+
+	expect(ride).toMatchObject({ gone: [0, 0], seconds: SHORTEST });
 });
 
 test('puts two portrait photos next to each other', () => {

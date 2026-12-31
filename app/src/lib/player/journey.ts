@@ -1,5 +1,6 @@
 /** How you go over a way while a scene lasts, and from how high you see it. */
 import { MercatorCoordinate } from 'maplibre-gl';
+import { sineInOut } from 'svelte/easing';
 import type { MediaScene, MoveScene } from '#lib/story/scene.ts';
 import type { Position } from '#lib/trip/trip.ts';
 import { courseOf, middleOf, trackOf } from './track.ts';
@@ -9,9 +10,12 @@ export type Spot = ReturnType<ReturnType<typeof journeyOf>['at']>;
 /** How wide the whole world is at zoom 0, in pixels. */
 export const WORLD = 512;
 
-/** From how close you see the start and the end. */
-const CLOSEST = { plane: 12, foot: 16.9 };
-const CLOSEST_RIDE = 16.3;
+/** The faster you go, the higher the camera, so that the ground passes by as fast. In pixels per second. */
+const PACE = 200;
+/** How calmly it climbs to there and comes down again, in zoom levels per second. */
+const CLIMB = 0.4;
+/** From how close you see things at most, in zoom levels. */
+const CLOSEST = 16.9;
 
 /** How high a plane gets above the map, in pixels. */
 const CRUISING_HEIGHT = 75;
@@ -19,40 +23,31 @@ const CRUISING_HEIGHT = 75;
 /** How many strides you make in a second, or how many times the pedals go round. */
 const RHYTHM: Partial<Record<MoveScene['by'], number>> = { foot: 0.7, bike: 0.7 };
 
-/** Where you look while you stay somewhere: towards the camera. In degrees from the north. */
+/** Where someone on foot looks who stays somewhere: towards the camera. In degrees from the north. */
 const LOOKING_BACK = 150;
 
-/** The longer this is, the lower the camera stays on the way. In pixels, as the two below. */
-const SPAN = 1350;
-/** How far the camera and the traveller look around for where the way goes, so that they do not shake. */
+/** How far the camera and the traveller look around for where the way goes, so that they do not shake. In pixels. */
 const CAMERA_REACH = 150;
 const TRAVELLER_REACH = 60;
 const SAMPLES = 15;
 
-/**
- * The camera rises and comes down again, in such a way that the ground always passes by as fast.
- * After "Smooth and efficient zooming and panning" by Van Wijk and Nuij.
- */
-export function journeyOf({ by, route, gone, seconds }: MoveScene | MediaScene) {
+export function journeyOf({ by, route, gone: [start, end], speed, soft }: MoveScene | MediaScene) {
 	const track = trackOf(route);
-	const closest = by === 'plane' || by === 'foot' ? CLOSEST[by] : CLOSEST_RIDE;
-	// A ride is one movement, also when photos interrupt it. On foot you come down at every photo.
-	const [start, end] = by === 'foot' ? gone : [0, 1];
-	const pixels = (end - start) * track.length * pixelsIn(closest, route[0]);
-	const isStaying = pixels === 0;
-	const rise = Math.asinh(pixels / SPAN) || Number.EPSILON;
-	const [first, last] = gone.map(timeOf);
-	const strides = gone[0] < gone[1] ? (RHYTHM[by] ?? 0) * seconds : 0;
+	/** How long the whole way and this part of it take at full speed. */
+	const whole = track.length / speed;
+	const seconds = (end - start) * whole;
 
-	return { track, at };
+	return { at };
 
 	function at(part: number) {
-		const time = first + (last - first) * part;
-		const share = (1 + Math.tanh(rise * time) / Math.tanh(rise)) / 2;
-		const zoom = closest - Math.log2(Math.cosh(rise) / Math.cosh(rise * time));
-
-		const gone = start + (end - start) * share;
+		const gone = start + (end - start) * part;
 		const position = track.at(gone);
+
+		const up = sineInOut(speedAfter(whole * Math.min(gone, 1 - gone)));
+		const highest = Math.min(Math.log2(PACE / (speed * pixelsIn(0, position))), CLOSEST);
+		const lowest = Math.min(highest + CLIMB * soft, CLOSEST);
+		const zoom = lowest + (highest - lowest) * up;
+
 		const pixel = 1 / (track.length * pixelsIn(zoom, position));
 		const around = (reach: number) => track.at(gone + reach * pixel);
 		const nearby = Array.from({ length: 2 * SAMPLES + 1 }, (_, index) =>
@@ -63,33 +58,28 @@ export function journeyOf({ by, route, gone, seconds }: MoveScene | MediaScene) 
 			gone,
 			position,
 			/** In degrees from the north. */
-			course: isStaying
-				? LOOKING_BACK
-				: courseOf(around(-TRAVELLER_REACH), around(TRAVELLER_REACH)),
+			course:
+				by === 'foot' && start === end
+					? LOOKING_BACK
+					: courseOf(around(-TRAVELLER_REACH), around(TRAVELLER_REACH)),
 			/** Above the ground, in pixels. */
-			height: by === 'plane' ? CRUISING_HEIGHT * climbed(gone) : 0,
+			height: by === 'plane' ? CRUISING_HEIGHT * up : 0,
 			/** How many are behind you, and how far you go in one: from 0 while you stand to 1. */
-			strides: strides * part,
-			reach: strides > 0 ? Math.min(2 * climbed(part), 1) : 0,
+			strides: (RHYTHM[by] ?? 0) * seconds * part,
+			reach: speedAfter(seconds * Math.min(part, 1 - part)),
 			center: middleOf(nearby),
 			zoom
 		};
 	}
 
-	/** When a part of the way is behind you, from -1 at the start to 1 at the end. */
-	function timeOf(gone: number) {
-		const share = (gone - start) / (end - start || 1);
-		return Math.atanh((2 * share - 1) * Math.tanh(rise)) / rise;
+	/** The part of your full speed that you have so far from where you start or stop. From 0 to 1. */
+	function speedAfter(seconds: number) {
+		return Math.min(Math.sqrt((2 * Math.max(seconds, 0)) / soft), 1);
 	}
 }
 
-/** Fast at the start, long at the top, and down again in the same way. From 0 to 1. */
-function climbed(part: number) {
-	return Math.sqrt(Math.max(4 * part * (1 - part), 0));
-}
-
-/** How many pixels a metre is. */
+/** How many pixels a kilometre is. */
 function pixelsIn(zoom: number, position: Position) {
 	const metre = MercatorCoordinate.fromLngLat(position).meterInMercatorCoordinateUnits();
-	return metre * WORLD * 2 ** zoom;
+	return 1000 * metre * WORLD * 2 ** zoom;
 }

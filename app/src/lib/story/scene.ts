@@ -8,6 +8,9 @@ export type Moment = { utc: number; offset: number };
 /** West, south, east and north. */
 export type Area = [number, number, number, number];
 
+/** How many seconds a scene takes to get up to speed, and as many to slow down. A short one takes half its time, a long move more than this. */
+export const SOFT = 3;
+
 type Timed = { from: Moment; seconds: number };
 
 /** You stay at the position while the scene lasts. */
@@ -17,6 +20,10 @@ type OnTheWay = {
 	by: Vehicle | 'foot';
 	/** Where you go to, on foot you are there already. Without it the trip ends on the way. */
 	place?: string;
+	/** How fast you go, in kilometres per second of the scene. */
+	speed: number;
+	/** How many seconds it takes to get up to that speed, and as many to stop. */
+	soft: number;
 	/** The whole way. All scenes that take place on it have the same one. */
 	route: Position[];
 	/** Which part of it is behind you when the scene starts and when it ends, from 0 to 1. */
