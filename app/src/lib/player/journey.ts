@@ -10,7 +10,7 @@ export type Spot = ReturnType<ReturnType<typeof journeyOf>['at']>;
 export const WORLD = 512;
 
 /** From how close you see the start and the end. */
-const CLOSEST = { plane: 9, foot: 16.9 };
+const CLOSEST = { plane: 12, foot: 16.9 };
 const CLOSEST_RIDE = 16.3;
 
 /** How high a plane gets above the map, in pixels. */

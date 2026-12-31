@@ -66,7 +66,7 @@ Words have no card and no edge around them, only a soft glow that fades out into
 
 ## Components
 
-- **Camera**: flies to a new scene, longer when it is further away. Then it goes along with the traveller. On a long way it rises and comes down again, so that the ground never races by. It sees a ride from the side, and on foot it hardly turns.
+- **Camera**: flies to a new scene, longer when it is further away. Then it goes along with the traveller. On a long way it rises and comes down again, so that the ground never races by. The map never turns: north is always at the top, so that you know where you are.
 - **Traveller**: a white model of what you travel with, large enough to recognise from the couch. On foot it is an arrow that points where you go. The real sizes do not count, and all of them are in [`models.ts`](app/src/lib/player/models.ts).
 - **Photo**: opens like a round window from the spot where it was taken, and closes there again. From one photo to the next it fades. While you look, it slowly passes by, so that you also see what falls off the screen.
 - **Label**: a title and a line below it. New words only come when those before them are gone, so that two never show at once.

@@ -6,21 +6,19 @@ import { createSubscriber } from 'svelte/reactivity';
 import type { Area } from '#lib/story/scene.ts';
 import type { Position } from '#lib/trip/trip.ts';
 import { WORLD } from './journey.ts';
-import { courseOf } from './track.ts';
 
 type Screen = { width: number; height: number };
-type View = JumpToOptions & { center: LngLatLike; zoom: number; bearing: number };
+type View = JumpToOptions & { center: LngLatLike; zoom: number };
 
 /** Closer than this, the area of a day is no overview any more. */
 const CLOSEST = 15;
 
-/** How many degrees the camera looks at a way from the side. */
-const ASIDE = 30;
+/** How far the map is tilted from close by: houses get a side, and a coast is still easy to know. In degrees. */
+const TILT = 40;
 
-/** Goes to where a scene starts, and stays with it from there. A view can look at what the bearing was before. */
-export function useCamera(view: (screen: Screen, before: number) => View) {
+/** Goes to where a scene starts, and stays with it from there. */
+export function useCamera(view: (screen: Screen) => View) {
 	const { map } = getMapContext();
-	const before = map?.getBearing() ?? 0;
 	let isThere = false;
 
 	$effect(() => {
@@ -28,7 +26,7 @@ export function useCamera(view: (screen: Screen, before: number) => View) {
 
 		const container = map.getContainer();
 		const { clientWidth: width, clientHeight: height } = container;
-		const camera = view({ width, height }, before);
+		const camera = view({ width, height });
 		const isVisible = container.checkVisibility({ visibilityProperty: true });
 		// The map writes down where it is, and that is no reason to go there again.
 		untrack(() => (isThere || !isVisible ? goAlong(map, camera) : flyTo(map, camera)));
@@ -36,20 +34,16 @@ export function useCamera(view: (screen: Screen, before: number) => View) {
 	});
 }
 
-/** How the map is turned and tilted, also while it moves. In degrees. */
-export function useAngles() {
+/** How far the map is tilted, also while it moves. In degrees. */
+export function usePitch() {
 	const { map } = getMapContext();
 	const follow = createSubscriber((update) => {
-		const moves = map?.on('move', update);
-		return () => moves?.unsubscribe();
+		const tilts = map?.on('pitch', update);
+		return () => tilts?.unsubscribe();
 	});
 
 	return {
-		get bearing() {
-			follow();
-			return map?.getBearing() ?? 0;
-		},
-		get pitch() {
+		get current() {
 			follow();
 			return map?.getPitch() ?? 0;
 		}
@@ -63,8 +57,7 @@ function goAlong(map: Map, camera: View) {
 
 function flyTo(map: Map, camera: View) {
 	const levels = Math.abs(camera.zoom - map.getZoom());
-	const degrees = Math.abs(turnOf(camera.bearing - map.getBearing()));
-	map.flyTo({ ...camera, duration: 1500 + 400 * levels + 10 * degrees });
+	map.flyTo({ ...camera, duration: 1500 + 400 * levels });
 }
 
 /** The world turns until the trip is in front, and comes closer. */
@@ -74,7 +67,7 @@ export function fromSpace(area: Area, part: number, screen: Screen): View {
 	const width = 0.84 * Math.min(screen.width, screen.height);
 	const girth = Math.PI * width * Math.cos((lat * Math.PI) / 180);
 	const far = Math.log2(girth / WORLD);
-	const zoom = between(far, camera.zoom, part ** 2);
+	const zoom = far + (camera.zoom - far) * part ** 2;
 	// Less and less as it comes closer, so that the trip stays in sight.
 	const turn = (90 * (1 - part)) / 2 ** (zoom - far);
 
@@ -93,31 +86,23 @@ export function overview(area: Area, { width, height }: Screen) {
 	return {
 		center: centerOf(area),
 		zoom: Math.min(Math.log2(fit / WORLD), CLOSEST),
-		bearing: 0,
 		pitch: 0,
 		padding: { top: 0, bottom: 0, left, right: 0 }
 	};
 }
 
-/** A spot from the side, flatter from close by. It is clear of the words and of a photo on the right half. */
+/** A spot from the side, clear of the words and of a photo on the right half. */
 export function near(zoom: number, isBesidePhoto: boolean, { width, height }: Screen) {
 	return {
 		zoom,
-		pitch: between(38, 57, (zoom - 9) / 5),
+		pitch: TILT,
 		padding: {
-			top: 260,
+			top: 140,
 			bottom: 0,
 			left: isBesidePhoto ? 0 : 0.3 * Math.max(width - height, 0),
 			right: isBesidePhoto ? width / 2 : 0
 		}
 	};
-}
-
-/** The bearing to look along a way, a bit from the side where the camera has to turn the least. */
-export function along(route: Position[], before: number) {
-	const course = courseOf(route[0], route[route.length - 1]);
-
-	return course - (turnOf(course - before) < 0 ? -ASIDE : ASIDE);
 }
 
 export function centerOf(area: Area): Position {
@@ -132,13 +117,4 @@ function cornersOf([west, south, east, north]: Area) {
 		MercatorCoordinate.fromLngLat([west, north]),
 		MercatorCoordinate.fromLngLat([east, south])
 	];
-}
-
-/** The shortest way to turn, from -180 to 180 degrees. */
-function turnOf(degrees: number) {
-	return degrees - 360 * Math.round(degrees / 360);
-}
-
-function between(start: number, end: number, part: number) {
-	return start + (end - start) * Math.min(Math.max(part, 0), 1);
 }

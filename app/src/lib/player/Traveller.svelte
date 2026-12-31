@@ -3,7 +3,7 @@
 	import { getMapContext, Marker } from 'svelte-maplibre-gl';
 	import { fade } from 'svelte/transition';
 	import type { Position } from '#lib/trip/trip.ts';
-	import { useAngles } from './camera.svelte.ts';
+	import { usePitch } from './camera.svelte.ts';
 	import type { Model } from './models.ts';
 	import { SIZE, takePicture } from './studio.ts';
 
@@ -20,9 +20,9 @@
 	let { by, position, course, height, evening }: Props = $props();
 
 	const { map } = getMapContext();
-	const angles = useAngles();
-	const yaw = $derived(round(course - angles.bearing));
-	const pitch = $derived(round(angles.pitch));
+	const tilt = usePitch();
+	const yaw = $derived(round(course));
+	const pitch = $derived(round(tilt.current));
 
 	/** One traveller stays until the next one has come over it. */
 	const TURN = 600;

@@ -15,11 +15,7 @@
 
 	const spot = $derived(journeyOf(scene).at(0));
 
-	useCamera((screen, before) => ({
-		...near(spot.zoom, true, screen),
-		center: scene.position,
-		bearing: before
-	}));
+	useCamera((screen) => ({ ...near(spot.zoom, true, screen), center: scene.position }));
 	useLight(() => isEvening(scene.from.utc, scene.position));
 </script>
 

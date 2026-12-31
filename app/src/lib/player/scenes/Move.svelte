@@ -2,7 +2,7 @@
 <script lang="ts">
 	import type { Format } from '#lib/story/format.ts';
 	import type { MoveScene } from '#lib/story/scene.ts';
-	import { along, near, useCamera } from '../camera.svelte.ts';
+	import { near, useCamera } from '../camera.svelte.ts';
 	import Caption from '../Caption.svelte';
 	import { useLight } from '../daylight.svelte.ts';
 	import { journeyOf } from '../journey.ts';
@@ -22,12 +22,7 @@
 		offset: part < 1 ? scene.from.offset : scene.until.offset
 	});
 
-	useCamera((screen, before) => ({
-		...near(spot.zoom, false, screen),
-		center: spot.center,
-		bearing:
-			scene.by === 'foot' ? before + 10 * Math.sin(Math.PI * part) : along(scene.route, before)
-	}));
+	useCamera((screen) => ({ ...near(spot.zoom, false, screen), center: spot.center }));
 	const light = useLight(() => isEvening(moment.utc, spot.position));
 </script>
 
