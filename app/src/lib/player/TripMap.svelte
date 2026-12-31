@@ -1,9 +1,11 @@
 <!-- @component The map, with the scene that takes place on it. -->
 <script module lang="ts">
-	import { setWorkerUrl } from 'maplibre-gl';
+	import { setWorkerCount, setWorkerUrl } from 'maplibre-gl';
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
 	setWorkerUrl(workerUrl);
+	// One alone falls behind when the camera climbs with a plane.
+	setWorkerCount(2);
 </script>
 
 <script lang="ts">

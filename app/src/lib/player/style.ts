@@ -88,7 +88,10 @@ export function createStyle(locale: string): StyleSpecification {
 		version: 8,
 		state: { evening: { default: false } },
 		transition: { duration: DUSK },
-		projection: { type: 'globe' },
+		// A globe from far away. From closer by you do not see that it is one, and a flat map is drawn sooner.
+		projection: {
+			type: ['interpolate', ['linear'], ['zoom'], 5, 'vertical-perspective', 7, 'mercator']
+		},
 		'font-faces': {
 			[FONT]: [{ url: extended, 'unicode-range': EXTENDED_LETTERS }, { url: basic }]
 		},
