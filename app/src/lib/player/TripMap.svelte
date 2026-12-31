@@ -53,6 +53,9 @@
 	type SourceError = ErrorEvent & { sourceId?: string; tile?: unknown };
 	const RETRY = 60 * 1000;
 
+	/** From this pixel ratio on you see no jagged edges, and to smooth them takes half of the time of a frame. */
+	const SHARP = 1.5;
+
 	/** The ways that are behind you. Flights only while you fly, because from close by they make no sense. */
 	const travelled = $derived.by(() => {
 		const { route: current, by } = { route: undefined, by: undefined, ...scenes.at(index) };
@@ -91,7 +94,7 @@
 	class="isolate h-full bg-page font-sans text-ink transition-colors duration-2000"
 	style={createStyle(locale)}
 	{pixelRatio}
-	canvasContextAttributes={{ antialias: true }}
+	canvasContextAttributes={{ antialias: pixelRatio < SHARP }}
 	interactive={false}
 	attributionControl={{ compact: false }}
 	autoloadGlobalCss={false}
