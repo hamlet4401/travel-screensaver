@@ -2,7 +2,10 @@
 import type { Scene } from '#lib/story/scene.ts';
 import type { Media } from '#lib/trip/album.ts';
 
-const WIDTHS = [960, 1920, 3840];
+const WIDTHS = [1440, 1920, 2880, 3840];
+
+/** How much larger than its place a photo is, as far as the widths go. It moves all the time, and only stays sharp with pixels to spare. */
+const SPARE = 1.5;
 
 /** The part of the width that photos take. A portrait photo alone leaves half of the screen to the map. */
 export function shareOf(scene: Scene) {
@@ -22,7 +25,7 @@ export function imageOf({ type, url, width, height }: Media, share: number) {
 	const options = type === 'video' ? '-no' : '';
 
 	return {
-		sizes: `max(${100 * share}vw, ${(100 * width) / height}vh)`,
+		sizes: `calc(${SPARE} * max(${100 * share}vw, ${(100 * width) / height}vh))`,
 		srcset: WIDTHS.map((size) => `${url}=w${size}${options} ${size}w`).join(', ')
 	};
 }
