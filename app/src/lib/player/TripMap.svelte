@@ -104,8 +104,8 @@
 >
 	{#if map}
 		<Line routes={travelled} color={EARLIER} width={6} />
-		<!-- In an each block, a scene that fades out keeps its own words. -->
-		{#each scenes.slice(index, index + 1) as scene (scene)}
+		<!-- In an each block, a scene that fades out keeps its own words. As a copy, one that comes back starts anew. -->
+		{#each scenes.slice(index, index + 1).map((scene) => ({ ...scene })) as scene (scene)}
 			{#if scene.type === 'title'}
 				<Title {scene} {part} {format} />
 			{:else if scene.type === 'day'}
