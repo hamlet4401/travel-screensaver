@@ -16,7 +16,7 @@
 	const journey = $derived(journeyOf(scene));
 	const spot = $derived(journey.at(part));
 	/** The line grows ten times per second and a bit ahead, so that it always ends under the traveller. */
-	const drawn = $derived(Math.ceil(part * scene.seconds * 10) / (scene.seconds * 10));
+	const drawn = $derived(Math.min(Math.ceil(part * scene.seconds * 10) / (scene.seconds * 10), 1));
 	const moment = $derived({
 		utc: scene.from.utc + (scene.until.utc - scene.from.utc) * part,
 		offset: part < 1 ? scene.from.offset : scene.until.offset

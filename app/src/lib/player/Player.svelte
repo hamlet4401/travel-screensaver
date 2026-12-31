@@ -2,7 +2,6 @@
 <script lang="ts">
 	import type { Map } from 'maplibre-gl';
 	import { onMount, tick } from 'svelte';
-	import { sineInOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
 	import { createFormat } from '#lib/story/format.ts';
 	import type { Scene } from '#lib/story/scene.ts';
@@ -29,6 +28,9 @@
 	/** How long a scene waits for the map, in milliseconds. With a bad connection it starts without. */
 	const PATIENCE = 10_000;
 
+	/** How long a scene takes to get up to speed, and to slow down again. In seconds. */
+	const SOFT = 3;
+
 	let map = $state.raw<Map>();
 	let isReady = $state(false);
 	let index = $derived(start);
@@ -39,7 +41,7 @@
 	/** The part of the screen where one photo makes way for the next. */
 	let shared = $state(0);
 
-	const progress = new Tween(0, { easing: sineInOut });
+	const progress = new Tween(0);
 	const part = $derived(onMap === index ? progress.current : Number(onMap < index));
 	const format = $derived(createFormat(locale));
 
@@ -57,13 +59,24 @@
 		if (!isReady || scene.type !== 'media') await settle();
 		if (index !== at) return;
 		isReady = true;
-		await progress.set(1, { duration: scene.seconds * 1000 });
+		await progress.set(1, { duration: scene.seconds * 1000, easing: steady(scene.seconds) });
 		if (!isOnMap(scene)) await settle();
 
 		const following = await next;
 		if (index !== at) return;
 		if (following === undefined) onend();
 		else void play(following);
+	}
+
+	/** Starts and stops softly, and goes just as fast all the time in between. */
+	function steady(seconds: number) {
+		const soft = Math.min(SOFT / seconds, 0.5);
+
+		return (time: number) => (time < 0.5 ? gone(time) : 1 - gone(1 - time));
+
+		function gone(time: number) {
+			return (time < soft ? time ** 2 / (2 * soft) : time - soft / 2) / (1 - soft);
+		}
 	}
 
 	/** Until the camera stands still and the map is complete. */

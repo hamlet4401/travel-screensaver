@@ -1,6 +1,7 @@
 /** The views on the map. Every view tells where the camera is when a part of a scene is over, from 0 to 1. */
 import { MercatorCoordinate, type JumpToOptions, type LngLatLike, type Map } from 'maplibre-gl';
 import { untrack } from 'svelte';
+import { sineInOut } from 'svelte/easing';
 import { getMapContext } from 'svelte-maplibre-gl';
 import { createSubscriber } from 'svelte/reactivity';
 import type { Area } from '#lib/story/scene.ts';
@@ -57,7 +58,7 @@ function goAlong(map: Map, camera: View) {
 
 function flyTo(map: Map, camera: View) {
 	const levels = Math.abs(camera.zoom - map.getZoom());
-	map.flyTo({ ...camera, duration: 1500 + 400 * levels });
+	map.flyTo({ ...camera, duration: 1500 + 400 * levels, easing: sineInOut });
 }
 
 /** The world turns until the trip is in front, and comes closer. */
