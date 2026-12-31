@@ -10,7 +10,7 @@
 
 	const track = $derived(trackOf(scene.route));
 	const [behind, ahead] = $derived(track.split(gone));
-	const width = $derived(scene.by === 'plane' ? 8 : 15);
+	const width = $derived(scene.by === 'plane' ? 8 : 11);
 </script>
 
 <Line routes={[ahead]} color={AHEAD} width={0.55 * width} />
