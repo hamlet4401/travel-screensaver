@@ -47,7 +47,9 @@ Everyone on your home network can open that address and see the trips. Changing 
 
 ## What is kept
 
-The trips and the settings are in the app, and so in the backups of Home Assistant. The photos and videos stay at Google: the screen loads them from there, just like the map, so it needs the internet.
+The trips and the settings are in the app, and so in the backups of Home Assistant. The photos stay at Google: the screen loads them from there, just like the map, so it needs the internet.
+
+The app does keep the videos up to Full HD, exactly as you filmed them, because Google only plays a smaller version. It gets them in the background once the trip plays, which takes about 1 gigabyte for 35 short ones. It stops when less than 5 gigabytes is free, removes the videos of a trip that no longer plays, and keeps all of them out of the backups. A video in 4K, one that is not there yet or one that the screen cannot play comes from Google.
 
 ## Good to know
 

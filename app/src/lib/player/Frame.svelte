@@ -1,5 +1,11 @@
 <!-- @component A photo or a video that fills its frame and slowly passes by, so that all of it gets seen. -->
+<script module lang="ts">
+	/** The most a kept video asks of a screen: Full HD in 10 bit HEVC. One that cannot takes the next. */
+	const AS_FILMED = 'video/mp4; codecs=hvc1.2.4.L123.B0';
+</script>
+
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { Media } from '#lib/trip/album.ts';
 	import { imageOf } from './photos.ts';
 
@@ -29,6 +35,7 @@
 				playsinline
 				onplaying={() => (isPlaying = true)}
 			>
+				<source src={resolve('/(screen)/videos/[id]', { id: media.id })} type={AS_FILMED} />
 				<source src="{media.url}=m37" type="video/mp4" />
 				<source src="{media.url}=m22" type="video/mp4" />
 			</video>

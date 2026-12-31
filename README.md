@@ -47,18 +47,19 @@ In the folder `app/data`, and in Home Assistant in the data of the app:
 
 - `trips` has one file per trip, which you can also change by hand. What can be in it is in [`trip.ts`](app/src/lib/trip/trip.ts).
 - `albums` has a copy of what is in the albums: links to the photos, not the photos themselves. It can always be made again.
+- `videos` has the videos of the trips that play, up to Full HD and as they were filmed. It can always be made again too.
 - `settings.json` has the tempo, the trips that do not play, and the language of dates and of names on the map. That language can only be set here, such as `"locale": "en-GB"`. Without it, that is Dutch.
 
 ## How it fits together
 
-| Part                                         | What it does                                                     |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| [`app/src/lib/sources`](app/src/lib/sources) | Reads Google Photos, My Maps and Timeline, and finds the roads   |
-| [`app/src/lib/trip`](app/src/lib/trip)       | What a trip is, how it is made out of the sources, and corrected |
-| [`app/src/lib/story`](app/src/lib/story)     | Tells a trip in scenes: what to show, in which order, how long   |
-| [`app/src/lib/player`](app/src/lib/player)   | Plays the scenes, and knows nothing about where they came from   |
-| [`app/src/lib/manage`](app/src/lib/manage)   | The building blocks of the pages where you add and correct trips |
-| [`app/src/lib/server`](app/src/lib/server)   | Keeps the trips, the settings and a copy of the albums in `data` |
+| Part                                         | What it does                                                       |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| [`app/src/lib/sources`](app/src/lib/sources) | Reads Google Photos, My Maps and Timeline, and finds the roads     |
+| [`app/src/lib/trip`](app/src/lib/trip)       | What a trip is, how it is made out of the sources, and corrected   |
+| [`app/src/lib/story`](app/src/lib/story)     | Tells a trip in scenes: what to show, in which order, how long     |
+| [`app/src/lib/player`](app/src/lib/player)   | Plays the scenes, and knows nothing about where they came from     |
+| [`app/src/lib/manage`](app/src/lib/manage)   | The building blocks of the pages where you add and correct trips   |
+| [`app/src/lib/server`](app/src/lib/server)   | Keeps the trips, the settings, the albums and the videos in `data` |
 
 ## With thanks to
 

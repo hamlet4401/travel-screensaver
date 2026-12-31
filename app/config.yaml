@@ -12,3 +12,5 @@ panel_title: Onze reizen
 panel_icon: mdi:map-marker-path
 ports:
   8099/tcp: 8099
+backup_exclude:
+  - videos

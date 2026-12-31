@@ -51,6 +51,15 @@ export async function readAlbum(link: string): Promise<Album> {
 	});
 }
 
+/** The file as it was filmed, while the page itself plays a smaller version. */
+export async function readVideo(url: string) {
+	const { body, headers } = await request(WEBSITE, `${url}=dv`);
+	if (!body || !headers.get('content-type')?.startsWith('video/')) {
+		error(502, `${WEBSITE} geeft deze video niet.`);
+	}
+	return body;
+}
+
 function toMedia(listed: unknown, details: unknown) {
 	const [latitude, longitude] = z.array(z.number()).parse(dig(details, 0, 9, 0) ?? []);
 	const video = z.record(z.string(), z.unknown()).parse(z.array(z.unknown()).parse(listed).at(-1))[

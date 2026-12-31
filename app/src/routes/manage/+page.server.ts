@@ -11,6 +11,7 @@ import {
 	setPlaying
 } from '#lib/server/data.ts';
 import { readForm } from '#lib/server/form.ts';
+import { keepVideos } from '#lib/server/videos.ts';
 import { createFormat } from '#lib/story/format.ts';
 import { Tempo, SHORTEST, type Settings } from '#lib/story/settings.ts';
 import { momentOf, tellStory } from '#lib/story/story.ts';
@@ -31,6 +32,7 @@ export const actions: Actions = {
 			z.object({ trip: z.string(), plays: z.string().optional() })
 		);
 		await setPlaying(trip, Boolean(plays));
+		keepVideos();
 	},
 
 	async open({ request }) {

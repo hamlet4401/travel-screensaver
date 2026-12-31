@@ -4,6 +4,7 @@ import { resolve } from '$app/paths';
 import { forgetAlbum, refreshAlbum, tryAlbum } from '#lib/server/albums.ts';
 import { changeTrip, readSettings, readTrip, removeTrip } from '#lib/server/data.ts';
 import { readForm } from '#lib/server/form.ts';
+import { keepVideos } from '#lib/server/videos.ts';
 import { readMap } from '#lib/sources/google-my-maps.ts';
 import { createFormat } from '#lib/story/format.ts';
 import { dayOf, momentOf } from '#lib/story/story.ts';
@@ -93,11 +94,13 @@ export const actions: Actions = {
 		]);
 		await changeTrip(params.trip, (trip) => ({ ...trip, name, album, map, places }));
 		if (old.album !== album) await forgetAlbum(old.album);
+		keepVideos();
 	},
 
 	async remove({ params }) {
 		const { album } = await removeTrip(params.trip);
 		await forgetAlbum(album);
+		keepVideos();
 		redirect(303, resolve('/manage'));
 	}
 };
