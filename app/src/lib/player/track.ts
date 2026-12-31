@@ -11,7 +11,7 @@ export function trackOf(route: Position[]) {
 	/** In metres. */
 	const length = gone[gone.length - 1];
 
-	return { length, at, split };
+	return { length, at, until };
 
 	function at(part: number): Position {
 		const distance = Math.max(part, 0) * length;
@@ -23,15 +23,11 @@ export function trackOf(route: Position[]) {
 		return [west + (east - west) * between, south + (north - south) * between];
 	}
 
-	/** What is behind you, and what is still ahead. */
-	function split(part: number): [Position[], Position[]] {
-		const here = at(part);
+	/** What is behind you. */
+	function until(part: number): Position[] {
 		const passed = gone.filter((far) => far < part * length).length;
 
-		return [
-			[...route.slice(0, passed), here],
-			[here, ...route.slice(passed)]
-		];
+		return [...route.slice(0, passed), at(part)];
 	}
 }
 
