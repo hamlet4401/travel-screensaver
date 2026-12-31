@@ -272,9 +272,9 @@ export function createStyle(locale: string): StyleSpecification {
 						'city',
 						6,
 						'town',
-						9,
+						10,
 						'village',
-						11,
+						12,
 						['suburb', 'quarter'],
 						13,
 						Infinity
